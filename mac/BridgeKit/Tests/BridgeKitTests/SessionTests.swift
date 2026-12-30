@@ -161,6 +161,8 @@ import Testing
             .received, .cancel(id: "i", reason: nil), .cancel(id: "i", reason: "no_space"),
             .clip(Clip(text: "a\n\"ñ\" 👋🏽 /")), .clip(Clip(text: "a", sensitive: true)), .copied,
             .code("482913"), .announce(id: UUID()), .announce(id: nil), .announcing(problem: nil), .announcing(problem: "p"),
+            .music(nil), .music(Music(playing: false)), .press(.play), .press(.pause), .press(.next), .press(.previous),
+            .music(Music(title: "Canción ñ", artist: "a", playing: true, canSkipNext: true, canSkipPrevious: true)),
         ]
         for message in messages {
             #expect(try JSONDecoder().decode(Message.self, from: JSONEncoder().encode(message)) == message)

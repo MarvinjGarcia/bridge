@@ -37,7 +37,10 @@
     <string name="codes_text">When a code arrives by SMS, WhatsApp or email, you will see it on your Mac. The app looks for codes in your notifications, inside the phone, and sends only the code.</string>
     <string name="codes_linking">Linking this phone with your Mac. If the Mac asks to use Bluetooth, accept.</string>
     <string name="codes_not_allowed">The app still needs permission to read notifications.</string>
-    <string name="codes_allow">Allow</string>
+    <string name="allow">Allow</string>
+    <string name="music_title">Music on your Mac</string>
+    <string name="music_text">You will see on your Mac what is playing on this phone, and you can pause it or change the song from there.</string>
+    <string name="music_not_allowed">The app still needs permission to read notifications. Android shows what is playing only to apps that have it. For the music the app reads none.</string>
     <string name="codes_no_answer">Your Mac did not answer. Check whether it is asking to use Bluetooth, and that its app is up to date.</string>
     <string name="codes_mac_denied">Your Mac does not let the app use Bluetooth. Allow it in System Settings → Privacy &amp; Security → Bluetooth.</string>
     <string name="codes_mac_off">Bluetooth is off on your Mac. Turn it on and try again.</string>

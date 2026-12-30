@@ -24,6 +24,9 @@ public enum Message: Equatable, Sendable {
     case code(String)
     case announce(id: UUID?)
     case announcing(problem: String?)
+    /// Without a value there is nothing to control.
+    case music(Music?)
+    case press(MusicKey)
     case error(code: String)
     /// A type this version does not know. It must be ignored.
     case unknown(type: String)
@@ -47,6 +50,11 @@ extension Message: Codable {
         var text: String?
         var sensitive: Bool?
         var problem: String?
+        var title: String?
+        var artist: String?
+        var playing: Bool?
+        var next: Bool?
+        var previous: Bool?
     }
 
     public init(from decoder: Decoder) throws {
@@ -92,8 +100,14 @@ extension Message: Codable {
         case "code": self = .code(try required(wire.text, "text"))
         case "announce": self = .announce(id: try wire.id.map { try required(UUID(uuidString: $0), "a valid id") })
         case "announcing": self = .announcing(problem: wire.problem)
+        case "music":
+            self = .music(wire.playing.map {
+                Music(title: wire.title, artist: wire.artist, playing: $0,
+                      canSkipNext: wire.next ?? false, canSkipPrevious: wire.previous ?? false)
+            })
         case "error": self = .error(code: try required(wire.code, "code"))
-        default: self = .unknown(type: wire.type)
+        default:
+            self = if let key = MusicKey(rawValue: wire.type) { .press(key) } else { .unknown(type: wire.type) }
         }
     }
 
@@ -160,6 +174,14 @@ extension Message: Codable {
         case .announcing(let problem):
             wire.type = "announcing"
             wire.problem = problem
+        case .music(let music):
+            wire.type = "music"
+            wire.title = music?.title
+            wire.artist = music?.artist
+            wire.playing = music?.playing
+            wire.next = music?.canSkipNext == true ? true : nil
+            wire.previous = music?.canSkipPrevious == true ? true : nil
+        case .press(let key): wire.type = key.rawValue
         case .error(let code):
             wire.type = "error"
             wire.code = code

@@ -73,7 +73,17 @@ The most common thing to copy from the phone is a code that arrives by SMS or Wh
 - **The Mac shows it and does not copy it.** A notification has the code and a button to copy it, so what the user had copied is not lost. It goes away after three minutes, and it is not shown while the screen is locked. A copied code is marked as secret. macOS drops the notifications of an app that has them off without telling anyone, so the menu says it.
 - **A code that cannot be delivered in 15 seconds is dropped**, because they expire.
 
-Reading notifications is a broad permission: Android warns that the app can see all of them. Music controls will need the same one.
+Reading notifications is a broad permission: Android warns that the app can see all of them. The music needs the same one.
+
+## The Mac controls the music of the phone
+
+The phone tells the Mac what is playing, and the menu of the Mac shows it with keys to pause it and to change the song. It is off until the user turns it on.
+
+- **It asks for the permission to read notifications, and reads none.** Android shows the players of other apps only to an app that has that permission. A phone that is not linked for the codes gets no question from Android, so the user turns it on in the settings.
+- **One player at a time:** the one that is playing, or else the first one that says what it has. The order is the one of Android, which puts first the player that would get the keys of some headphones.
+- **A key has no answer.** The phone presses it, and what changes comes back as what is playing now. The menu never shows something the phone did not do.
+- **What plays is not written anywhere.** Titles stay out of the logs, like what the user copies, and the Mac forgets them when the phone leaves.
+- **Apps repeat themselves.** Some report where the song is every second, and most change the title, the artist and the state one after the other. The phone waits a moment and sends only what is different.
 
 ## Dropping files on the menu bar icon
 

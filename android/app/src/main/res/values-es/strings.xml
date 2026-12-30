@@ -37,7 +37,10 @@
     <string name="codes_text">Cuando llegue un código por SMS, WhatsApp o correo, lo verás en tu Mac. La app busca los códigos en tus notificaciones, dentro del teléfono, y envía solo el código.</string>
     <string name="codes_linking">Vinculando este teléfono con tu Mac. Si la Mac pide permiso para usar Bluetooth, acéptalo.</string>
     <string name="codes_not_allowed">Falta permitir que la app lea las notificaciones.</string>
-    <string name="codes_allow">Permitir</string>
+    <string name="allow">Permitir</string>
+    <string name="music_title">Música en tu Mac</string>
+    <string name="music_text">Verás en tu Mac lo que suena en este teléfono y podrás pausarlo o cambiar de canción desde ahí.</string>
+    <string name="music_not_allowed">Falta el permiso para leer notificaciones. Android solo deja ver qué suena a las apps que lo tienen. Para la música la app no lee ninguna.</string>
     <string name="codes_no_answer">Tu Mac no respondió. Revisa si está pidiendo permiso para usar Bluetooth y que la app esté actualizada.</string>
     <string name="codes_mac_denied">Tu Mac no deja que la app use Bluetooth. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Bluetooth.</string>
     <string name="codes_mac_off">El Bluetooth de tu Mac está apagado. Enciéndelo e inténtalo de nuevo.</string>

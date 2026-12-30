@@ -16,11 +16,21 @@ class MessageTest {
             Message.Cancel("i"), Message.Cancel("i", "no_space"),
             Message.Clip("a\n\"ñ\" 👋🏽 /"), Message.Clip("a", sensitive = true), Message.Copied,
             Message.Code("482913"), Message.Announce("i"), Message.Announce(), Message.Announcing(), Message.Announcing("p"),
+            Message.Music(), Message.Music("Canción ñ", "a", playing = true, next = true, previous = true),
+            Message.Music(playing = false), Message.Play, Message.Pause, Message.Next, Message.Previous,
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())
         assertEquals("""{"type":"push","id":"i","count":1}""", Message.Push("i", 1).toJson())
         assertEquals("""{"type":"battery","level":83,"charging":true}""", Message.Battery(83, true).toJson())
+        assertEquals("""{"type":"music"}""", Message.Music().toJson())
+        assertEquals(
+            """{"type":"music","title":"a","playing":false,"previous":true}""",
+            Message.Music("a", playing = false, previous = true).toJson(),
+        )
+        assertEquals("""{"type":"next"}""", Message.Next.toJson())
+        // What plays is of the user, like what they copy.
+        assertEquals("Music", Message.Music("a", "b", true).toString())
     }
 
     @Test

@@ -99,6 +99,7 @@ final class BridgeModel {
     func cancelPairing() { perform { await $0.cancelPairing() } }
     func ring() { perform { await $0.ring() } }
     func stopRinging() { perform { await $0.stopRinging() } }
+    func press(_ key: MusicKey) { perform { await $0.press(key) } }
     func unpair() { perform { await $0.unpair() } }
     func send(_ files: [URL]) { perform { await $0.send(files) } }
     func cancel(_ transfer: Transfer) { perform { await $0.cancelTransfer(transfer.id) } }

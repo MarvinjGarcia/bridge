@@ -89,8 +89,11 @@ class MacConnection(private val context: Context, private val controller: Bridge
                 }
             }
             val reports = launch {
-                merge(context.batteryChanges(), controller.ringer.ringing.map(Message::RingState))
-                    .collect(link::send)
+                merge(
+                    context.batteryChanges(),
+                    controller.ringer.ringing.map(Message::RingState),
+                    controller.music.changes(),
+                ).collect(link::send)
             }
             while (true) if (!obey(link.receive(), link)) break
             watcher.cancel()
@@ -114,6 +117,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             is Message.Clip -> controller.clips.copy(message)
             Message.Copied -> controller.clips.copiedByMac()
             is Message.Announcing -> controller.codes.announcedByMac(message)
+            Message.Play, Message.Pause, Message.Next, Message.Previous -> controller.music.press(message)
             is Message.Cancel -> controller.files.endedByMac(message.id, message.reason)
             Message.Unpair -> {
                 controller.forgottenByMac()

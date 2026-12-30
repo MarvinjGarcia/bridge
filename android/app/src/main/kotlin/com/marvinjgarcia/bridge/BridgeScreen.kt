@@ -1,5 +1,6 @@
 package com.marvinjgarcia.bridge
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ fun BridgeScreen(
     ringing: Boolean,
     transfers: List<Transfer>,
     codes: CodesState,
+    music: MusicState,
     canNotify: Boolean,
     onScan: () -> Unit,
     onUnpair: () -> Unit,
@@ -60,7 +62,9 @@ fun BridgeScreen(
     /** Null when there is nothing to add. */
     onAddTile: (() -> Unit)?,
     onCodes: (Boolean) -> Unit,
-    onAllowCodes: () -> Unit,
+    onMusic: (Boolean) -> Unit,
+    /** Opens the question of Android about reading notifications. */
+    onAllowAccess: () -> Unit,
     onCancel: (Transfer) -> Unit,
     onDismiss: (Transfer) -> Unit,
     onOpen: (Transfer) -> Unit,
@@ -91,7 +95,8 @@ fun BridgeScreen(
                             Text(stringResource(R.string.send_copied))
                         }
                         transfers.forEach { TransferCard(it, onCancel, onDismiss, onOpen) }
-                        CodesCard(codes, onCodes, onAllowCodes)
+                        MusicCard(music, onMusic, onAllowAccess)
+                        CodesCard(codes, onCodes, onAllowAccess)
                         onAddTile?.let { TileCard(it) }
                     }
                 }
@@ -185,14 +190,7 @@ private fun ColumnScope.Paired(
 private fun CodesCard(codes: CodesState, onChange: (Boolean) -> Unit, onAllow: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier.fillMaxWidth().toggleable(codes.wanted, !codes.linking, Role.Switch, onValueChange = onChange),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(stringResource(R.string.codes_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(codes.wanted, onCheckedChange = null, enabled = !codes.linking)
-            }
+            SwitchRow(R.string.codes_title, codes.wanted, enabled = !codes.linking, onChange)
             Text(stringResource(R.string.codes_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (codes.linking) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -201,9 +199,36 @@ private fun CodesCard(codes: CodesState, onChange: (Boolean) -> Unit, onAllow: (
             codes.problem?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             if (codes.wanted && !codes.allowed) {
                 Text(stringResource(R.string.codes_not_allowed), color = MaterialTheme.colorScheme.error)
-                TextButton(onAllow, Modifier.align(Alignment.End)) { Text(stringResource(R.string.codes_allow)) }
+                TextButton(onAllow, Modifier.align(Alignment.End)) { Text(stringResource(R.string.allow)) }
             }
         }
+    }
+}
+
+@Composable
+private fun MusicCard(music: MusicState, onChange: (Boolean) -> Unit, onAllow: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwitchRow(R.string.music_title, music.wanted, enabled = true, onChange)
+            Text(stringResource(R.string.music_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (music.wanted && !music.allowed) {
+                Text(stringResource(R.string.music_not_allowed), color = MaterialTheme.colorScheme.error)
+                TextButton(onAllow, Modifier.align(Alignment.End)) { Text(stringResource(R.string.allow)) }
+            }
+        }
+    }
+}
+
+/** The whole row is the switch, which is easier to hit than the switch alone. */
+@Composable
+private fun SwitchRow(@StringRes title: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, enabled, Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

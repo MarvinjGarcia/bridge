@@ -116,6 +116,40 @@ sealed interface Message {
     @SerialName("announcing")
     data class Announcing(val problem: String? = null) : Message
 
+    /**
+     * What is playing on the phone. Without `playing` there is nothing to control. `next` and
+     * `previous` say whether the app that plays it can go to the next one and to the previous one.
+     */
+    @Serializable
+    @SerialName("music")
+    data class Music(
+        val title: String? = null,
+        val artist: String? = null,
+        val playing: Boolean? = null,
+        val next: Boolean = false,
+        val previous: Boolean = false,
+    ) : Message {
+        /** What the user listens to must not end up in a log. */
+        override fun toString() = "Music"
+    }
+
+    /** The keys of the player of the phone that the Mac can press. */
+    @Serializable
+    @SerialName("play")
+    data object Play : Message
+
+    @Serializable
+    @SerialName("pause")
+    data object Pause : Message
+
+    @Serializable
+    @SerialName("next")
+    data object Next : Message
+
+    @Serializable
+    @SerialName("previous")
+    data object Previous : Message
+
     @Serializable
     @SerialName("error")
     data class Error(val code: String) : Message

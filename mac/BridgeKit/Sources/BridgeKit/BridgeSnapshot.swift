@@ -38,6 +38,8 @@ public struct BridgeSnapshot: Equatable, Sendable {
     public var phoneName: String?
     public var battery: Battery?
     public var ring = Ring.idle
+    /// What is playing on the phone, if it tells.
+    public var music: Music?
     public var offer: PairingOffer?
     public var problem: Problem?
     /// The ones in progress and the last one that finished.

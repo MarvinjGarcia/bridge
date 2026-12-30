@@ -148,6 +148,20 @@ class RealMacTest {
     }
 
     @Test
+    fun `the Mac shows the music and presses its keys`() = withSession { _, session ->
+        session.send(Message.Music(" Canción ñ ", "Alguien", playing = true, next = true))
+        waitFor("music playing=true next=true previous=false \"Canción ñ\" — \"Alguien\"")
+        for ((key, message) in listOf("pause" to Message.Pause, "play" to Message.Play, "next" to Message.Next, "previous" to Message.Previous)) {
+            tell(key)
+            assertEquals(message, session.receive())
+        }
+        session.send(Message.Music("Canción ñ", playing = false))
+        waitFor("music playing=false next=false previous=false \"Canción ñ\" — \"\"")
+        session.send(Message.Music())
+        waitFor("music nothing")
+    }
+
+    @Test
     fun `a file that cannot be read or saved is not a network problem`() = withSession { code, session ->
         val broken = OutgoingFile("a.txt", 1) { throw SecurityException("no permission") }
         val reading = assertThrows(TransferException::class.java) {

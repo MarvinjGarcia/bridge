@@ -42,7 +42,10 @@ struct MenuView: View {
                     NotPairedView(pair: model.pair)
                 }
             case .offline, .connected:
-                PhoneView(snapshot: snapshot, ring: model.ring, stop: model.stopRinging, send: model.chooseFiles)
+                PhoneView(
+                    snapshot: snapshot, ring: model.ring, stop: model.stopRinging, send: model.chooseFiles,
+                    press: model.press
+                )
             }
             ForEach(snapshot.transfers) { transfer in
                 TransferView(
@@ -149,6 +152,7 @@ private struct PhoneView: View {
     let ring: () -> Void
     let stop: () -> Void
     let send: () -> Void
+    let press: (MusicKey) -> Void
 
     private var connected: Bool { snapshot.connection == .connected }
 
@@ -164,6 +168,9 @@ private struct PhoneView: View {
             if let battery = snapshot.battery {
                 BatteryView(battery: battery)
             }
+        }
+        if connected, let music = snapshot.music {
+            MusicView(music: music, press: press)
         }
         if connected {
             VStack(alignment: .leading, spacing: 6) {
@@ -203,6 +210,52 @@ private struct PhoneView: View {
             .controlSize(.large)
             .disabled(snapshot.ring == .requested)
         }
+    }
+}
+
+/// What is playing on the phone, with the keys to control it.
+private struct MusicView: View {
+    let music: Music
+    let press: (MusicKey) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
+                if let title = music.title {
+                    Text(verbatim: title).fontWeight(.medium).lineLimit(1).help(Text(verbatim: title))
+                } else {
+                    Text("Playing on the phone").fontWeight(.medium).lineLimit(1)
+                }
+                if let artist = music.artist {
+                    Text(verbatim: artist).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .font(.callout)
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 6)
+            key(.previous, symbol: "backward.fill", label: "Previous").disabled(!music.canSkipPrevious)
+            if music.playing {
+                key(.pause, symbol: "pause.fill", label: "Pause")
+            } else {
+                key(.play, symbol: "play.fill", label: "Play")
+            }
+            key(.next, symbol: "forward.fill", label: "Next").disabled(!music.canSkipNext)
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func key(_ key: MusicKey, symbol: String, label: LocalizedStringKey) -> some View {
+        Button {
+            press(key)
+        } label: {
+            Image(systemName: symbol).frame(width: 26, height: 26).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 

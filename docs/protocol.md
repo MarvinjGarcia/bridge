@@ -59,11 +59,13 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 | `announce` | phone → Mac | `id` (optional) |
 | `announcing` | Mac → phone | `problem` (optional) |
 | `copied` | Mac → phone | |
+| `music` | phone → Mac | `title`, `artist`, `playing`, `next`, `previous`, all optional |
+| `play`, `pause`, `next`, `previous` | Mac → phone | |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
 | `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version`, `no_space`, `gone`, `refused` |
 
-The phone sends `battery` and `ring_state` right after `hello`, and again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
+The phone sends `battery`, `ring_state` and `music` right after `hello`, and again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
 
@@ -78,6 +80,12 @@ The Mac answers `copied` when the text is already in its clipboard, so that the 
 `code` carries a one-time code that arrived at the phone in a notification: 4 to 12 digits or capital letters. The Mac ignores anything else. It shows the code and does not answer.
 
 Android lets an app read those notifications only if the phone is linked with a companion device, and to link them it has to see the Mac over Bluetooth. `announce` asks the Mac to advertise for a minute a service with the UUID in `id`, which the phone makes up each time. The Mac answers `announcing`, with `problem` if it cannot: `bluetooth_off`, `bluetooth_denied`, `bluetooth_missing` or `bluetooth_failed`. An `announce` without `id` asks it to stop, and has no answer. Nothing connects over Bluetooth.
+
+## Music
+
+`music` says what is playing on the phone. `playing` tells whether it is playing or paused, and a `music` without it means that there is nothing to control. `title` and `artist` are missing when the app that plays does not give them. `next` and `previous` are true when that app can go to the next one and to the previous one.
+
+The Mac shows 200 characters of each text at most. With `play`, `pause`, `next` and `previous` it presses a key of that player. They have no answer: if something changes, the phone sends `music` again.
 
 ## Files
 

@@ -6,7 +6,7 @@ import Foundation
 //     swift run bridge-dev <folder> [port]
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
-// copy <text>, secret <text>, quit. What arrives is saved in <folder>/downloads.
+// copy <text>, secret <text>, play, pause, next, previous, quit. What arrives is saved in <folder>/downloads.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -33,6 +33,7 @@ let server = BridgeServer(
 
 // Reading a command blocks the main thread, so the changes are printed from another one.
 Task.detached {
+    var music: Music?
     for await snapshot in server.snapshots {
         var line = "state connection=\(snapshot.connection) ring=\(snapshot.ring)"
         if let name = snapshot.phoneName { line += " phone=\"\(name)\"" }
@@ -44,6 +45,15 @@ Task.detached {
             print("transfer \(transfer.direction) \(transfer.state) \(transfer.moved)/\(size) \(transfer.name)")
         }
         if let offer = snapshot.offer { print("offer \(offer.url.absoluteString)") }
+        if snapshot.music != music {
+            music = snapshot.music
+            if let music {
+                let keys = "playing=\(music.playing) next=\(music.canSkipNext) previous=\(music.canSkipPrevious)"
+                print("music \(keys) \"\(music.title ?? "")\" — \"\(music.artist ?? "")\"")
+            } else {
+                print("music nothing")
+            }
+        }
     }
 }
 
@@ -65,6 +75,7 @@ while let command = readLine() {
     case let copy where copy.hasPrefix("copy "): await server.share(Clip(text: String(copy.dropFirst(5))))
     case let copy where copy.hasPrefix("secret "):
         await server.share(Clip(text: String(copy.dropFirst(7)), sensitive: true))
+    case let key where MusicKey(rawValue: key) != nil: await server.press(MusicKey(rawValue: key)!)
     default: print("unknown command: \(command)")
     }
 }

@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
             val transfers by controller.files.transfers.collectAsStateWithLifecycle()
             val codes by controller.codes.state.collectAsStateWithLifecycle()
+            val music by controller.music.state.collectAsStateWithLifecycle()
 
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
             var canOfferTile by remember { mutableStateOf(ClipTile.canBeOffered(this)) }
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 canOfferTile = ClipTile.canBeOffered(this@MainActivity)
                 canNotify = Notifications.canNotify(this@MainActivity)
                 controller.codes.refresh()
+                controller.music.refresh()
                 onPauseOrDispose {}
             }
             val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
                     ringing = ringing,
                     transfers = transfers,
                     codes = codes,
+                    music = music,
                     canNotify = canNotify,
                     onScan = {
                         scan.launch(
@@ -93,7 +96,8 @@ class MainActivity : ComponentActivity() {
                         if (on) controller.codes.turnOn { link.launch(IntentSenderRequest.Builder(it).build()) }
                         else controller.codes.turnOff()
                     },
-                    onAllowCodes = controller.codes::askForAccess,
+                    onMusic = { on -> if (on) controller.music.turnOn() else controller.music.turnOff() },
+                    onAllowAccess = controller.access::ask,
                     onCancel = { controller.files.cancel(it.id) },
                     onDismiss = { controller.files.dismiss(it.id) },
                     onOpen = {

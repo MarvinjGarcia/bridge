@@ -162,6 +162,11 @@ public actor BridgeServer {
         try? await session?.link.send(.clip(clip))
     }
 
+    /// Presses a key of the player of the phone, if it is connected.
+    public func press(_ key: MusicKey) async {
+        try? await session?.link.send(.press(key))
+    }
+
     /// Forgets the phone. If it is not connected now, it will find out the next time it tries.
     public func unpair() async {
         let link = session?.link
@@ -345,6 +350,8 @@ public actor BridgeServer {
             try? await link.send(.copied)
         case .code(let code) where Desk.isCode(code):
             await desk.showCode(code)
+        case .music(let music):
+            snapshot.music = music?.tidied
         case .announce(let id):
             // The user may have to answer a question from macOS, and the session goes on meanwhile.
             Task {
@@ -404,6 +411,7 @@ public actor BridgeServer {
         next.phoneName = phone?.name
         next.battery = nil
         next.ring = .idle
+        next.music = nil
         snapshot = next
     }
 

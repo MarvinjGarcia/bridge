@@ -15,7 +15,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Send files in both directions without accepting each transfer
 - [x] Copy text on one device and paste it on the other
 - [x] See on the Mac the one-time codes that arrive at the phone
-- [ ] See and control the music playing on the phone
+- [x] See and control the music playing on the phone
 
 ## Try it
 
@@ -50,6 +50,12 @@ Turn on "Codes on your Mac" in the app of the phone. When a code arrives by SMS,
 
 The first time, Android links the phone with the Mac over Bluetooth and asks for permission to read notifications. The app looks for codes inside the phone and sends only the code.
 
+## Music
+
+Turn on "Music on your Mac" in the app of the phone. While something plays there, the menu of the Mac shows its title and artist, with buttons to pause it and to go to the next or the previous one.
+
+Android shows what other apps play only to apps that can read notifications, so the phone asks for that permission. For the music the app reads none.
+
 ## Tests
 
 ```bash
@@ -75,6 +81,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 - Folders cannot be sent. Compress them first.
 - The clipboard carries only text. Send images as files.
 - Codes are found in messages in Spanish and English, and only if the notification shows the text of the message.
+- The music comes with its title and artist, without the cover.
 - In "Total silence" mode Android also mutes alarms, so the phone does not ring.
 
 ## Structure
@@ -90,7 +97,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 1. Pairing with a QR code, battery level and ringing the phone (done)
 2. File transfer (done)
 3. Clipboard and one-time codes (done)
-4. Music controls
+4. Music controls (done)
 
 ## License
 

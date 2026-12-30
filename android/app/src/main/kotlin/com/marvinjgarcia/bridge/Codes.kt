@@ -1,19 +1,15 @@
 package com.marvinjgarcia.bridge
 
 import android.app.Notification
-import android.app.NotificationManager
 import android.bluetooth.le.ScanFilter
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.BluetoothLeDeviceFilter
 import android.companion.CompanionDeviceManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.IntentSender
 import android.os.Build
 import android.os.ParcelUuid
-import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -55,7 +51,7 @@ data class CodesState(
  */
 class Codes(private val context: Context, private val controller: BridgeController) {
     private val preferences = context.getSharedPreferences("codes", Context.MODE_PRIVATE)
-    private val listener = ComponentName(context, CodeListener::class.java)
+    private val listener = controller.access.listener
     private val companions: CompanionDeviceManager? = context.getSystemService(CompanionDeviceManager::class.java)
 
     private val _state = MutableStateFlow(CodesState())
@@ -73,12 +69,8 @@ class Codes(private val context: Context, private val controller: BridgeControll
 
     private val isLinked get() = Build.VERSION.SDK_INT < 35 || !companions?.myAssociations.isNullOrEmpty()
 
-    /** The user can change the permission in the settings of Android at any time. */
     fun refresh() = _state.update {
-        it.copy(
-            wanted = preferences.getBoolean(WANTED, false),
-            allowed = context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(listener),
-        )
+        it.copy(wanted = preferences.getBoolean(WANTED, false), allowed = controller.access.isGranted)
     }
 
     private fun want(wanted: Boolean) {
@@ -95,7 +87,7 @@ class Codes(private val context: Context, private val controller: BridgeControll
             _state.update { it.copy(linking = false, problem = (outcome as? Outcome.Failed)?.reason) }
             if (outcome != Outcome.Linked) return@launch
             want(true)
-            if (_state.value.allowed) restartListener() else withContext(Dispatchers.Main) { askForAccess() }
+            if (_state.value.allowed) restartListener() else withContext(Dispatchers.Main) { controller.access.ask() }
         }
     }
 
@@ -104,20 +96,6 @@ class Codes(private val context: Context, private val controller: BridgeControll
         _state.update { it.copy(problem = null) }
         if (Build.VERSION.SDK_INT >= 35) companions?.myAssociations?.forEach { companions.disassociate(it.id) }
         if (Build.VERSION.SDK_INT >= 34 && _state.value.allowed) NotificationListenerService.requestUnbind(listener)
-    }
-
-    /** Android asks the user. Older versions, and those where it fails, do it in their settings. */
-    fun askForAccess() {
-        try {
-            if (Build.VERSION.SDK_INT >= 35) return companions!!.requestNotificationAccess(listener)
-        } catch (e: RuntimeException) {
-            Log.w(BridgeController.TAG, "Android did not ask about the notifications", e)
-        }
-        context.startActivity(
-            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
     }
 
     /** Android decides what the listener can read when it starts, so it has to start after linking. */
@@ -226,7 +204,7 @@ class Codes(private val context: Context, private val controller: BridgeControll
     }
 }
 
-/** What Android calls for each notification. */
+/** What Android calls for each notification. The music uses only its name: see [NotificationAccess]. */
 class CodeListener : NotificationListenerService() {
     override fun onListenerConnected() {
         if (!bridge.codes.state.value.wanted) requestUnbind()
