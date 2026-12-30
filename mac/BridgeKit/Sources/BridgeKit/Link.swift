@@ -22,22 +22,29 @@ struct Link: Sendable {
         self.connection = connection
     }
 
-    /// Finishes the TLS handshake.
+    /// Finishes the TLS handshake. After that, a connection that fails is cancelled at once, because
+    /// until then Network does not answer whoever is sending or receiving.
     func open(on queue: DispatchQueue) async throws {
+        // Network can deliver two states in a row, such as ready and failed, and only the first one
+        // is the answer.
+        let answered = OSAllocatedUnfairLock(initialState: false)
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
-            // Handlers run one at a time on `queue`. Removing this one makes sure it answers once.
-            connection.stateUpdateHandler = { [connection] state in
+            let answer: @Sendable (Result<Void, Error>) -> Void = { result in
+                let isFirst = answered.withLock { answered in
+                    defer { answered = true }
+                    return !answered
+                }
+                if isFirst { done.resume(with: result) }
+            }
+            connection.stateUpdateHandler = { [weak connection] state in
                 switch state {
                 case .ready:
-                    connection.stateUpdateHandler = nil
-                    done.resume()
+                    answer(.success(()))
                 case .failed(let error), .waiting(let error):
-                    connection.stateUpdateHandler = nil
-                    connection.cancel()
-                    done.resume(throwing: error)
+                    connection?.cancel()
+                    answer(.failure(error))
                 case .cancelled:
-                    connection.stateUpdateHandler = nil
-                    done.resume(throwing: LinkError.closed)
+                    answer(.failure(LinkError.closed))
                 default:
                     break
                 }

@@ -97,6 +97,27 @@ import Testing
         try await mac.wait { $0.connection == .notPaired && $0.offer == offer }
     }
 
+    @Test func aConnectionThatFailsAsSoonAsItOpensAnswersOnce() async throws {
+        let mac = try await Mac()
+        let offer = try await mac.offer()
+        let tls = NWProtocolTLS.Options()
+        sec_protocol_options_set_verify_block(
+            tls.securityProtocolOptions, { _, _, done in done(true) }, DispatchQueue(label: "verify")
+        )
+        let link = Link(NWConnection(
+            host: "127.0.0.1", port: NWEndpoint.Port(offer.field("p"))!, using: NWParameters(tls: tls)
+        ))
+        // While the queue is stopped, the Mac has time to accept the connection and then refuse it.
+        let queue = DispatchQueue(label: "stopped")
+        queue.suspend()
+        let opening = Task { try await link.open(on: queue) }
+        try await Task.sleep(for: .milliseconds(500))
+        queue.resume()
+
+        _ = await opening.result
+        await #expect(throws: (any Error).self) { try await link.receive() }
+    }
+
     @Test func thePairingSurvivesARestart() async throws {
         let phone = try FakePhone()
         let folder: URL
