@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_paired_title">Conecta este teléfono con tu Mac</string>
+    <string name="not_paired_text">Abre la app en tu Mac, muestra el código y escanéalo con este teléfono. Los dos deben estar en la misma red wifi.</string>
+    <string name="scan">Escanear código</string>
+    <string name="scan_prompt">Apunta al código de tu Mac</string>
+    <string name="pairing">Emparejando…</string>
+    <string name="connected">Conectado</string>
+    <string name="searching">Buscando tu Mac…</string>
+    <string name="searching_help">Se conecta solo cuando los dos están en la misma red wifi y la app está abierta en la Mac.</string>
+    <string name="shares">Tu Mac puede ver la batería y hacer sonar este teléfono.</string>
+    <string name="unpair">Desemparejar</string>
+    <string name="unpair_title">¿Desemparejar %1$s?</string>
+    <string name="unpair_text">Tendrás que escanear un código nuevo para volver a conectarlos.</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ringing_title">¡Aquí estoy!</string>
+    <string name="ringing_text">Tu Mac está buscando este teléfono</string>
+    <string name="stop">Detener</string>
+    <string name="notifications_off">Las notificaciones están desactivadas. Sin ellas no podrás detener el sonido desde la pantalla de bloqueo.</string>
+    <string name="notifications_allow">Permitir notificaciones</string>
+
+    <string name="error_not_a_code">Ese no es un código de emparejamiento.</string>
+    <string name="error_newer_version">Tu Mac tiene una versión más nueva. Actualiza esta app.</string>
+    <string name="error_expired">El código venció o ya se usó. Muestra uno nuevo en tu Mac.</string>
+    <string name="error_unreachable">No se pudo llegar a la Mac. Revisa que los dos estén en la misma red wifi.</string>
+    <string name="error_forgotten">Tu Mac ya no reconoce este teléfono. Vuelve a emparejarlo.</string>
+
+    <string name="channel_connection">Conexión con la Mac</string>
+    <string name="channel_ringing">Encontrar este teléfono</string>
+    <string name="notification_connected">Conectado a %1$s</string>
+    <string name="notification_searching">Buscando %1$s</string>
+</resources>
