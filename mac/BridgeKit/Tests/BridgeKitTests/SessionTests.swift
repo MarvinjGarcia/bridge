@@ -160,6 +160,7 @@ import Testing
             .offer(id: "i", count: 1, bytes: 0), .go, .file(name: "ñ.txt", size: 3), .file(name: "a", size: nil),
             .received, .cancel(id: "i", reason: nil), .cancel(id: "i", reason: "no_space"),
             .clip(Clip(text: "a\n\"ñ\" 👋🏽 /")), .clip(Clip(text: "a", sensitive: true)), .copied,
+            .code("482913"), .announce(id: UUID()), .announce(id: nil), .announcing(problem: nil), .announcing(problem: "p"),
         ]
         for message in messages {
             #expect(try JSONDecoder().decode(Message.self, from: JSONEncoder().encode(message)) == message)

@@ -50,15 +50,28 @@ final class Mac: Sendable {
     private let watcher: Watcher
     /// What came from the phone.
     let clips: AsyncStream<Clip>
+    let codes: AsyncStream<String>
+    let announcements: AsyncStream<UUID?>
 
     init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
         let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
         self.folder = folder
         let (clips, publish) = AsyncStream.makeStream(of: Clip.self)
         self.clips = clips
+        let (codes, publishCode) = AsyncStream.makeStream(of: String.self)
+        self.codes = codes
+        let (announcements, publishAnnouncement) = AsyncStream.makeStream(of: UUID?.self)
+        self.announcements = announcements
         server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder),
                               downloads: folder.appending(path: "downloads"), port: 0, timing: timing,
-                              copy: { publish.yield($0) })
+                              desk: Desk(
+                                  copy: { publish.yield($0) },
+                                  showCode: { publishCode.yield($0) },
+                                  announce: {
+                                      publishAnnouncement.yield($0)
+                                      return "bluetooth_off"
+                                  }
+                              ))
         watcher = Watcher()
         let (server, watcher) = (server, watcher)
         Task { for await snapshot in server.snapshots { await watcher.update(snapshot) } }

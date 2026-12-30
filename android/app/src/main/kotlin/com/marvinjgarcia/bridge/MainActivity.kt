@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -35,12 +36,14 @@ class MainActivity : ComponentActivity() {
             val ringing by controller.ringer.ringing.collectAsStateWithLifecycle()
 
             val transfers by controller.files.transfers.collectAsStateWithLifecycle()
+            val codes by controller.codes.state.collectAsStateWithLifecycle()
 
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
             var canOfferTile by remember { mutableStateOf(ClipTile.canBeOffered(this)) }
             LifecycleResumeEffect(Unit) {
                 canOfferTile = ClipTile.canBeOffered(this@MainActivity)
                 canNotify = Notifications.canNotify(this@MainActivity)
+                controller.codes.refresh()
                 onPauseOrDispose {}
             }
             val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -52,6 +55,8 @@ class MainActivity : ComponentActivity() {
             val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
                 if (files.isNotEmpty()) SendService.start(this, files)
             }
+            // The answer arrives through the companion device manager.
+            val link = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
             // The best moment to ask is when there is something to notify about.
             LaunchedEffect(state.mac != null) {
                 if (state.mac != null && !canNotify && Build.VERSION.SDK_INT >= 33) {
@@ -65,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     ringing = ringing,
                     transfers = transfers,
+                    codes = codes,
                     canNotify = canNotify,
                     onScan = {
                         scan.launch(
@@ -83,6 +89,11 @@ class MainActivity : ComponentActivity() {
                             ClipTile.offer(this) { canOfferTile = ClipTile.canBeOffered(this) }
                         }
                     }.takeIf { canOfferTile },
+                    onCodes = { on ->
+                        if (on) controller.codes.turnOn { link.launch(IntentSenderRequest.Builder(it).build()) }
+                        else controller.codes.turnOff()
+                    },
+                    onAllowCodes = controller.codes::askForAccess,
                     onCancel = { controller.files.cancel(it.id) },
                     onDismiss = { controller.files.dismiss(it.id) },
                     onOpen = {

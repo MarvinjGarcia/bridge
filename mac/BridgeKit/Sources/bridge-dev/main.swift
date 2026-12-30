@@ -20,7 +20,15 @@ let server = BridgeServer(
     store: BridgeStore(folder: URL(filePath: folder)),
     downloads: URL(filePath: folder).appending(path: "downloads"),
     port: port,
-    copy: { print("clip sensitive=\($0.sensitive) \($0.text)") }
+    desk: Desk(
+        copy: { print("clip sensitive=\($0.sensitive) \($0.text)") },
+        showCode: { print("code \($0)") },
+        // From a terminal there is no Bluetooth. BRIDGE_PROBLEM is what it answers.
+        announce: {
+            print("announce \($0?.uuidString ?? "nothing")")
+            return ProcessInfo.processInfo.environment["BRIDGE_PROBLEM"]
+        }
+    )
 )
 
 // Reading a command blocks the main thread, so the changes are printed from another one.

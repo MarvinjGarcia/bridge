@@ -99,6 +99,23 @@ sealed interface Message {
     @SerialName("copied")
     data object Copied : Message
 
+    /** A one-time code that arrived in a notification. */
+    @Serializable
+    @SerialName("code")
+    data class Code(val text: String) : Message {
+        override fun toString() = "Code"
+    }
+
+    /** Asks the Mac to show itself over Bluetooth with this identifier, or to stop if there is none. */
+    @Serializable
+    @SerialName("announce")
+    data class Announce(val id: String? = null) : Message
+
+    /** The Mac is already showing itself, unless it has a problem. */
+    @Serializable
+    @SerialName("announcing")
+    data class Announcing(val problem: String? = null) : Message
+
     @Serializable
     @SerialName("error")
     data class Error(val code: String) : Message

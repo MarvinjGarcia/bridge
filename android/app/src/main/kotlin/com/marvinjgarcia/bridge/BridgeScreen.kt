@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,6 +29,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,7 @@ fun BridgeScreen(
     state: BridgeState,
     ringing: Boolean,
     transfers: List<Transfer>,
+    codes: CodesState,
     canNotify: Boolean,
     onScan: () -> Unit,
     onUnpair: () -> Unit,
@@ -55,6 +59,8 @@ fun BridgeScreen(
     onSendCopied: () -> Unit,
     /** Null when there is nothing to add. */
     onAddTile: (() -> Unit)?,
+    onCodes: (Boolean) -> Unit,
+    onAllowCodes: () -> Unit,
     onCancel: (Transfer) -> Unit,
     onDismiss: (Transfer) -> Unit,
     onOpen: (Transfer) -> Unit,
@@ -85,6 +91,7 @@ fun BridgeScreen(
                             Text(stringResource(R.string.send_copied))
                         }
                         transfers.forEach { TransferCard(it, onCancel, onDismiss, onOpen) }
+                        CodesCard(codes, onCodes, onAllowCodes)
                         onAddTile?.let { TileCard(it) }
                     }
                 }
@@ -171,6 +178,32 @@ private fun ColumnScope.Paired(
                 }) { Text(stringResource(R.string.unpair), color = MaterialTheme.colorScheme.error) }
             },
         )
+    }
+}
+
+@Composable
+private fun CodesCard(codes: CodesState, onChange: (Boolean) -> Unit, onAllow: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(codes.wanted, !codes.linking, Role.Switch, onValueChange = onChange),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.codes_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(codes.wanted, onCheckedChange = null, enabled = !codes.linking)
+            }
+            Text(stringResource(R.string.codes_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (codes.linking) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(stringResource(R.string.codes_linking))
+            }
+            codes.problem?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            if (codes.wanted && !codes.allowed) {
+                Text(stringResource(R.string.codes_not_allowed), color = MaterialTheme.colorScheme.error)
+                TextButton(onAllow, Modifier.align(Alignment.End)) { Text(stringResource(R.string.codes_allow)) }
+            }
+        }
     }
 }
 

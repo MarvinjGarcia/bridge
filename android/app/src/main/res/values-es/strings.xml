@@ -33,6 +33,16 @@
     <string name="clip_too_long">El texto es demasiado largo. Envíalo como archivo.</string>
     <string name="tile_help">Para enviar lo que copias desde cualquier app, añade el botón «Copiar a la Mac» a los ajustes rápidos.</string>
     <string name="tile_add">Añadir botón</string>
+    <string name="codes_title">Códigos en tu Mac</string>
+    <string name="codes_text">Cuando llegue un código por SMS, WhatsApp o correo, lo verás en tu Mac. La app busca los códigos en tus notificaciones, dentro del teléfono, y envía solo el código.</string>
+    <string name="codes_linking">Vinculando este teléfono con tu Mac. Si la Mac pide permiso para usar Bluetooth, acéptalo.</string>
+    <string name="codes_not_allowed">Falta permitir que la app lea las notificaciones.</string>
+    <string name="codes_allow">Permitir</string>
+    <string name="codes_no_answer">Tu Mac no respondió. Revisa si está pidiendo permiso para usar Bluetooth y que la app esté actualizada.</string>
+    <string name="codes_mac_denied">Tu Mac no deja que la app use Bluetooth. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Bluetooth.</string>
+    <string name="codes_mac_off">El Bluetooth de tu Mac está apagado. Enciéndelo e inténtalo de nuevo.</string>
+    <string name="codes_not_found">No se encontró tu Mac. Acércala al teléfono y revisa que el teléfono tenga encendidos el Bluetooth y la ubicación. Solo hacen falta para vincularlos.</string>
+    <string name="codes_cannot_link">Este teléfono y tu Mac no se pueden vincular por Bluetooth.</string>
     <string name="nothing_opens_it">Ninguna app puede abrir este archivo.</string>
     <plurals name="files">
         <item quantity="one">%1$d archivo</item>

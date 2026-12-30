@@ -21,6 +21,9 @@ public enum Message: Equatable, Sendable {
     case cancel(id: String, reason: String?)
     case clip(Clip)
     case copied
+    case code(String)
+    case announce(id: UUID?)
+    case announcing(problem: String?)
     case error(code: String)
     /// A type this version does not know. It must be ignored.
     case unknown(type: String)
@@ -43,6 +46,7 @@ extension Message: Codable {
         var reason: String?
         var text: String?
         var sensitive: Bool?
+        var problem: String?
     }
 
     public init(from decoder: Decoder) throws {
@@ -85,6 +89,9 @@ extension Message: Codable {
         case "clip":
             self = .clip(Clip(text: try required(wire.text, "text"), sensitive: wire.sensitive ?? false))
         case "copied": self = .copied
+        case "code": self = .code(try required(wire.text, "text"))
+        case "announce": self = .announce(id: try wire.id.map { try required(UUID(uuidString: $0), "a valid id") })
+        case "announcing": self = .announcing(problem: wire.problem)
         case "error": self = .error(code: try required(wire.code, "code"))
         default: self = .unknown(type: wire.type)
         }
@@ -144,6 +151,15 @@ extension Message: Codable {
             wire.text = clip.text
             wire.sensitive = clip.sensitive ? true : nil
         case .copied: wire.type = "copied"
+        case .code(let text):
+            wire.type = "code"
+            wire.text = text
+        case .announce(let id):
+            wire.type = "announce"
+            wire.id = id?.uuidString
+        case .announcing(let problem):
+            wire.type = "announcing"
+            wire.problem = problem
         case .error(let code):
             wire.type = "error"
             wire.code = code

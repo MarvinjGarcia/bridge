@@ -33,6 +33,16 @@
     <string name="clip_too_long">The text is too long. Send it as a file.</string>
     <string name="tile_help">To send what you copy from any app, add the “Copy to Mac” button to Quick Settings.</string>
     <string name="tile_add">Add button</string>
+    <string name="codes_title">Codes on your Mac</string>
+    <string name="codes_text">When a code arrives by SMS, WhatsApp or email, you will see it on your Mac. The app looks for codes in your notifications, inside the phone, and sends only the code.</string>
+    <string name="codes_linking">Linking this phone with your Mac. If the Mac asks to use Bluetooth, accept.</string>
+    <string name="codes_not_allowed">The app still needs permission to read notifications.</string>
+    <string name="codes_allow">Allow</string>
+    <string name="codes_no_answer">Your Mac did not answer. Check whether it is asking to use Bluetooth, and that its app is up to date.</string>
+    <string name="codes_mac_denied">Your Mac does not let the app use Bluetooth. Allow it in System Settings → Privacy &amp; Security → Bluetooth.</string>
+    <string name="codes_mac_off">Bluetooth is off on your Mac. Turn it on and try again.</string>
+    <string name="codes_not_found">Your Mac was not found. Bring it close to the phone and check that Bluetooth and location are on in the phone. They are needed only to link them.</string>
+    <string name="codes_cannot_link">This phone and your Mac cannot be linked over Bluetooth.</string>
     <string name="nothing_opens_it">No app can open this file.</string>
     <plurals name="files">
         <item quantity="one">%1$d file</item>

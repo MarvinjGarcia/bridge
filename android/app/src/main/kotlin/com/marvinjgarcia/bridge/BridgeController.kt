@@ -43,6 +43,7 @@ class BridgeController(private val context: Context) {
     val ringer = Ringer(context, scope)
     val files = FileTransfers(context, this)
     val clips = Clips(context, this)
+    val codes by lazy { Codes(context, this) }
 
     private val store = MacStore(context)
     private val finder = MacFinder(context)
@@ -150,6 +151,7 @@ class BridgeController(private val context: Context) {
         _route.value = null
         files.cancelAll()
         ringer.stop()
+        codes.turnOff()
         store.clear()
         _state.update { BridgeState(problem = problem) }
     }

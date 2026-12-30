@@ -1,0 +1,32 @@
+import Foundation
+
+/// What the phone can ask this Mac to do outside of the server.
+public struct Desk: Sendable {
+    /// Puts a text in the clipboard.
+    var copy: @Sendable (Clip) async -> Void
+    /// Shows a one-time code that arrived at the phone.
+    var showCode: @Sendable (String) async -> Void
+    /// Makes this Mac visible over Bluetooth with that identifier, or hides it if there is none.
+    /// Returns the problem, if there is one.
+    var announce: @Sendable (UUID?) async -> String?
+
+    public init(
+        copy: @escaping @Sendable (Clip) async -> Void,
+        showCode: @escaping @Sendable (String) async -> Void,
+        announce: @escaping @Sendable (UUID?) async -> String?
+    ) {
+        self.copy = copy
+        self.showCode = showCode
+        self.announce = announce
+    }
+
+    /// The code goes to a notification, so anything that does not look like one stays out.
+    static func isCode(_ text: String) -> Bool {
+        (4...12).contains(text.utf8.count) && text.utf8.allSatisfy { byte in
+            switch byte {
+            case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "A")...UInt8(ascii: "Z"): true
+            default: false
+            }
+        }
+    }
+}

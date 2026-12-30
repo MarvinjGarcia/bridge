@@ -54,6 +54,15 @@ struct MenuView: View {
             }
             if snapshot.phoneName != nil {
                 ClipboardToggle(isOn: Bindable(model).sharesClipboard, isAllowed: model.canReadClipboard)
+                if model.notificationsDenied {
+                    Label {
+                        Text("Notifications are off, so you will not see codes or received files. Turn them on in System Settings → Notifications → \(AppName.current).")
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "bell.slash.fill").foregroundStyle(.orange)
+                    }
+                    .font(.callout)
+                }
             }
             Divider()
             footer

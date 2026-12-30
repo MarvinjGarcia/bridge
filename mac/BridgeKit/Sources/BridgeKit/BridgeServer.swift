@@ -50,7 +50,7 @@ public actor BridgeServer {
     let timing: Timing
     let inbox: Inbox
     private let publish: AsyncStream<BridgeSnapshot>.Continuation
-    private let copy: @Sendable (Clip) async -> Void
+    private let desk: Desk
     private let queue = DispatchQueue(label: "bridge.network")
 
     var snapshot = BridgeSnapshot() {
@@ -71,20 +71,19 @@ public actor BridgeServer {
     private var strangers = 0
     private let strangerLimit = 8
 
-    /// `copy` puts in the clipboard of this Mac what comes from the phone.
     public init(
         name: String,
         store: BridgeStore,
         downloads: URL,
         port: UInt16 = preferredPort,
         timing: Timing = Timing(),
-        copy: @escaping @Sendable (Clip) async -> Void
+        desk: Desk
     ) {
         self.name = name
         self.store = store
         inbox = Inbox(folder: downloads, drafts: store.folder.appending(path: "incoming"))
         self.timing = timing
-        self.copy = copy
+        self.desk = desk
         self.port = NWEndpoint.Port(rawValue: port) ?? .any
         (snapshots, publish) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
@@ -342,8 +341,16 @@ public actor BridgeServer {
         case .cancel(let id, let reason):
             transferEnded(id, reason: reason)
         case .clip(let clip) where clip.fits:
-            await copy(clip)
+            await desk.copy(clip)
             try? await link.send(.copied)
+        case .code(let code) where Desk.isCode(code):
+            await desk.showCode(code)
+        case .announce(let id):
+            // The user may have to answer a question from macOS, and the session goes on meanwhile.
+            Task {
+                let problem = await desk.announce(id)
+                if id != nil { try? await link.send(.announcing(problem: problem)) }
+            }
         default:
             break
         }

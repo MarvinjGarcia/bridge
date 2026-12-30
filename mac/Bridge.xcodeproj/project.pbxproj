@@ -173,6 +173,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Your phone finds this Mac nearby to link with it. It is needed only for that.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Your phone and this Mac find each other on your network.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 			};
@@ -191,6 +192,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Your phone finds this Mac nearby to link with it. It is needed only for that.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Your phone and this Mac find each other on your network.";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 			};

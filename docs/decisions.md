@@ -64,6 +64,17 @@ macOS can ask the user before an app reads the clipboard. In macOS 27.3 it does 
 
 Any app on the phone can use the share menu, so it could put a text in the clipboard of the Mac if the user has it open. Android shows a message each time.
 
+## One-time codes go to the Mac by themselves
+
+The most common thing to copy from the phone is a code that arrives by SMS or WhatsApp, and that is where one tap is too much. The phone reads the code in the notification instead of in the clipboard. It is off until the user turns it on.
+
+- **Only the code leaves the phone.** The app looks at each notification inside the phone and sends the code, never the message nor who sent it. A message has a code if it says so with a word such as "code" or "clave" and has something that looks like one nearby. Amounts, dates, telephones and the last digits of a card are left out. In doubt it sends nothing: missing a code costs one tap, and sending something else would cost trust.
+- **Android asks for a link.** Since Android 15 an app that reads notifications gets the ones with codes without their text, unless the phone is linked with a companion device. Only the system can link without looking for the device, so the Mac shows itself over Bluetooth for a minute and Android finds it. After that Bluetooth is not used. This link has nothing to do with the pairing, which is what protects the connection.
+- **The Mac shows it and does not copy it.** A notification has the code and a button to copy it, so what the user had copied is not lost. It goes away after three minutes, and it is not shown while the screen is locked. A copied code is marked as secret. macOS drops the notifications of an app that has them off without telling anyone, so the menu says it.
+- **A code that cannot be delivered in 15 seconds is dropped**, because they expire.
+
+Reading notifications is a broad permission: Android warns that the app can see all of them. Music controls will need the same one.
+
 ## Dropping files on the menu bar icon
 
 `MenuBarExtra` does not accept files. The app adds an invisible view to the button that SwiftUI creates, which is not documented. If a version of macOS changes it, dropping stops working and nothing else does.

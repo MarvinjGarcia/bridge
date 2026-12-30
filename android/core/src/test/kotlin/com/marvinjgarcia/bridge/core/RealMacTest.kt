@@ -133,6 +133,21 @@ class RealMacTest {
     }
 
     @Test
+    fun `the Mac shows a code and announces itself`() = withSession { _, session ->
+        // Only the second one looks like a code.
+        session.send(Message.Code("not a code"))
+        session.send(Message.Code("482913"))
+        assertEquals("code 482913", waitFor("code "))
+
+        val id = "0F4B7C1E-52A3-4D6B-9E8F-1A2B3C4D5E6F"
+        session.send(Message.Announce(id))
+        assertEquals(Message.Announcing(), session.receive())
+        waitFor("announce $id")
+        session.send(Message.Announce())
+        waitFor("announce nothing")
+    }
+
+    @Test
     fun `a file that cannot be read or saved is not a network problem`() = withSession { code, session ->
         val broken = OutgoingFile("a.txt", 1) { throw SecurityException("no permission") }
         val reading = assertThrows(TransferException::class.java) {

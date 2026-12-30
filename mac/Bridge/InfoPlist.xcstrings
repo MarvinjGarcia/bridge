@@ -2,6 +2,23 @@
   "sourceLanguage" : "en",
   "version" : "1.0",
   "strings" : {
+    "NSBluetoothAlwaysUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your phone finds this Mac nearby to link with it. It is needed only for that."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu teléfono busca esta Mac cerca para vincularse con ella. Solo hace falta para eso."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "NSLocalNetworkUsageDescription" : {
       "localizations" : {
         "en" : {

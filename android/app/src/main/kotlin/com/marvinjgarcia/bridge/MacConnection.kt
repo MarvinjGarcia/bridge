@@ -113,6 +113,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             is Message.Offer -> controller.scope.launch { controller.files.receive(message) }
             is Message.Clip -> controller.clips.copy(message)
             Message.Copied -> controller.clips.copiedByMac()
+            is Message.Announcing -> controller.codes.announcedByMac(message)
             is Message.Cancel -> controller.files.endedByMac(message.id, message.reason)
             Message.Unpair -> {
                 controller.forgottenByMac()

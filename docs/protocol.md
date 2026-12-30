@@ -55,6 +55,9 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 | `pong` | phone → Mac | |
 | `unpair` | both | |
 | `clip` | both | `text`, `sensitive` (optional) |
+| `code` | phone → Mac | `text` |
+| `announce` | phone → Mac | `id` (optional) |
+| `announcing` | Mac → phone | `problem` (optional) |
 | `copied` | Mac → phone | |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
@@ -69,6 +72,12 @@ The Mac sends `ping` every 90 seconds and closes the connection if nothing arriv
 `clip` carries a text for the clipboard of the other device, 262,144 bytes of UTF-8 at most. A longer one is ignored. `sensitive` is true for a password or something like it, so that the other side does not show it nor keep it in a history.
 
 The Mac answers `copied` when the text is already in its clipboard, so that the phone can tell the user. The phone does not answer.
+
+## One-time codes
+
+`code` carries a one-time code that arrived at the phone in a notification: 4 to 12 digits or capital letters. The Mac ignores anything else. It shows the code and does not answer.
+
+Android lets an app read those notifications only if the phone is linked with a companion device, and to link them it has to see the Mac over Bluetooth. `announce` asks the Mac to advertise for a minute a service with the UUID in `id`, which the phone makes up each time. The Mac answers `announcing`, with `problem` if it cannot: `bluetooth_off`, `bluetooth_denied`, `bluetooth_missing` or `bluetooth_failed`. An `announce` without `id` asks it to stop, and has no answer. Nothing connects over Bluetooth.
 
 ## Files
 

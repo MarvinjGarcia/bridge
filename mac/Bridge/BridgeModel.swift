@@ -11,6 +11,7 @@ final class BridgeModel {
     @ObservationIgnored private var notifier: Notifier?
     @ObservationIgnored private var menuBarDrop: MenuBarDrop?
     @ObservationIgnored private var clipboard: Clipboard?
+    @ObservationIgnored private let announcer = Announcer()
 
     /// Whether what is copied on this Mac goes to the phone.
     var sharesClipboard = UserDefaults.standard.object(forKey: "sharesClipboard") as? Bool ?? true {
@@ -20,10 +21,13 @@ final class BridgeModel {
         }
     }
     private(set) var canReadClipboard = true
+    /// macOS does not let the app notify, so codes and received files go unnoticed.
+    private(set) var notificationsDenied: Bool
 
     /// Until it has a server it shows a fixed state, which is enough for previews.
-    init(snapshot: BridgeSnapshot = .init()) {
+    init(snapshot: BridgeSnapshot = .init(), notificationsDenied: Bool = false) {
         self.snapshot = snapshot
+        self.notificationsDenied = notificationsDenied
     }
 
     static func live() -> BridgeModel {
@@ -33,13 +37,18 @@ final class BridgeModel {
             name: Host.current().localizedName ?? ProcessInfo.processInfo.hostName,
             store: BridgeStore(folder: folder),
             downloads: .downloadsDirectory,
-            copy: { [weak model] in await model?.clipboard?.write($0) }
+            desk: Desk(
+                copy: { [weak model] in await model?.clipboard?.write($0) },
+                showCode: { [weak model] in await model?.notifier?.show(code: $0) },
+                announce: { [weak model] in await model?.announcer.announce($0) }
+            )
         )
         model.server = server
         Task { [weak model] in
             for await snapshot in server.snapshots { model?.show(snapshot) }
         }
-        model.notifier = Notifier()
+        model.notifier = Notifier { [weak model] in model?.clipboard?.write($0) }
+        model.checkNotifications()
         model.menuBarDrop = MenuBarDrop(
             canDrop: { [weak model] in model?.snapshot.connection == .connected },
             drop: { [weak model] in model?.send($0) }
@@ -79,8 +88,13 @@ final class BridgeModel {
     /// Someone is looking, so what the menu says must be true.
     func menuOpened() {
         canReadClipboard = clipboard?.isReadable ?? true
+        checkNotifications()
         perform { await $0.checkConnection(quickly: true) }
     }
+    private func checkNotifications() {
+        Task { notificationsDenied = await notifier?.isDenied ?? false }
+    }
+
     func pair() { perform { await $0.offerPairing() } }
     func cancelPairing() { perform { await $0.cancelPairing() } }
     func ring() { perform { await $0.ring() } }
