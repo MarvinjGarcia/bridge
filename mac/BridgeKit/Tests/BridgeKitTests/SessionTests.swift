@@ -145,7 +145,7 @@ import Testing
 
     @Test func aStrangerWhoSaysNothingIsDisconnected() async throws {
         var timing = BridgeServer.Timing()
-        timing.handshake = .milliseconds(300)
+        timing.handshake = .seconds(1)
         let mac = try await Mac(timing: timing)
         let link = try await FakePhone().connect(to: try await mac.offer())
         await #expect(throws: (any Error).self) { try await link.receive() }
@@ -156,6 +156,9 @@ import Testing
             .pair(secret: "s", name: "n"), .paired(name: "n"), .hello(version: 1, name: "n"),
             .battery(level: 1, charging: true), .ring, .stopRing, .ringState(ringing: false),
             .ping, .pong, .unpair, .error(code: "c"),
+            .push(id: "i", count: 2, bytes: 5_000_000_000), .push(id: "i", count: 1, bytes: nil), .pull(id: "i"),
+            .offer(id: "i", count: 1, bytes: 0), .go, .file(name: "ñ.txt", size: 3), .file(name: "a", size: nil),
+            .received, .cancel(id: "i", reason: nil), .cancel(id: "i", reason: "no_space"),
         ]
         for message in messages {
             #expect(try JSONDecoder().decode(Message.self, from: JSONEncoder().encode(message)) == message)

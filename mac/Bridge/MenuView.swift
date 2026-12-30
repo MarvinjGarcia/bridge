@@ -4,12 +4,16 @@ import SwiftUI
 struct MenuBarLabel: View {
     let snapshot: BridgeSnapshot
 
+    private var symbol: String {
+        snapshot.transfers.contains(where: \.isActive) ? "arrow.up.arrow.down" : "smartphone"
+    }
+
     var body: some View {
         if let battery = snapshot.battery {
-            Image(systemName: "smartphone")
+            Image(systemName: symbol)
             Text(verbatim: "\(battery.level)%")
         } else {
-            Image(systemName: "smartphone")
+            Image(systemName: symbol)
                 .opacity(snapshot.connection == .connected ? 1 : 0.5)
                 .accessibilityLabel(AppName.current)
         }
@@ -38,7 +42,15 @@ struct MenuView: View {
                     NotPairedView(pair: model.pair)
                 }
             case .offline, .connected:
-                PhoneView(snapshot: snapshot, ring: model.ring, stop: model.stopRinging)
+                PhoneView(snapshot: snapshot, ring: model.ring, stop: model.stopRinging, send: model.chooseFiles)
+            }
+            ForEach(snapshot.transfers) { transfer in
+                TransferView(
+                    transfer: transfer,
+                    cancel: { model.cancel(transfer) },
+                    dismiss: { model.dismiss(transfer) },
+                    reveal: { Finder.reveal(transfer.saved) }
+                )
             }
             Divider()
             footer
@@ -106,6 +118,7 @@ private struct PhoneView: View {
     let snapshot: BridgeSnapshot
     let ring: () -> Void
     let stop: () -> Void
+    let send: () -> Void
 
     private var connected: Bool { snapshot.connection == .connected }
 
@@ -130,6 +143,11 @@ private struct PhoneView: View {
                         .font(.callout)
                         .foregroundStyle(.red)
                 }
+                Button(action: send) {
+                    Label("Send files…", systemImage: "arrow.up.doc").frame(maxWidth: .infinity)
+                }
+                .controlSize(.large)
+                .help("You can also drop them on the icon in the menu bar.")
             }
         } else {
             Text("It connects by itself when both devices are on the same Wi-Fi network.")

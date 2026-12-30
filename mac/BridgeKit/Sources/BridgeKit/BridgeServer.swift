@@ -15,6 +15,10 @@ public actor BridgeServer {
         public var quickPongWithin = Duration.seconds(5)
         public var ringAnswer = Duration.seconds(5)
         public var offerLifetime = Duration.seconds(120)
+        /// How long the phone has to come for the files. It may be asleep.
+        public var offerAnswer = Duration.seconds(20)
+        /// How long a transfer can go without moving.
+        public var stalled = Duration.seconds(30)
 
         public init() {}
     }
@@ -22,24 +26,41 @@ public actor BridgeServer {
     /// The latest state. It is meant for a single reader.
     public nonisolated let snapshots: AsyncStream<BridgeSnapshot>
 
-    private struct Session {
+    struct Session {
         let id = UUID()
         let link: Link
         var lastHeard = SuspendingClock.now
     }
 
+    /// The connection of a transfer.
+    struct Carrier {
+        let link: Link
+        var lastMoved = SuspendingClock.now
+    }
+
+    private enum Caller {
+        case stranger
+        case session
+        case push(id: String, count: Int, bytes: Int64?)
+        case pull(id: String)
+    }
+
     private let name: String
     private let store: BridgeStore
-    private let timing: Timing
+    let timing: Timing
+    let inbox: Inbox
     private let publish: AsyncStream<BridgeSnapshot>.Continuation
     private let queue = DispatchQueue(label: "bridge.network")
 
-    private var snapshot = BridgeSnapshot() {
+    var snapshot = BridgeSnapshot() {
         didSet { if snapshot != oldValue { publish.yield(snapshot) } }
     }
     private var identity: DeviceIdentity?
     private var phone: PairedPhone?
-    private var session: Session?
+    var session: Session?
+    /// The files of the offers that the phone has not come for yet.
+    var outbox: [String: [URL]] = [:]
+    var carriers: [String: Carrier] = [:]
     private var listener: NWListener?
     private var listening: Task<Void, Never>?
     private var port: NWEndpoint.Port
@@ -49,9 +70,16 @@ public actor BridgeServer {
     private var strangers = 0
     private let strangerLimit = 8
 
-    public init(name: String, store: BridgeStore, port: UInt16 = preferredPort, timing: Timing = Timing()) {
+    public init(
+        name: String,
+        store: BridgeStore,
+        downloads: URL,
+        port: UInt16 = preferredPort,
+        timing: Timing = Timing()
+    ) {
         self.name = name
         self.store = store
+        inbox = Inbox(folder: downloads, drafts: store.folder.appending(path: "incoming"))
         self.timing = timing
         self.port = NWEndpoint.Port(rawValue: port) ?? .any
         (snapshots, publish) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -67,6 +95,7 @@ public actor BridgeServer {
             snapshot.problem = .cannotReadStore(error.localizedDescription)
             return
         }
+        inbox.clean()
         show(phone == nil ? .notPaired : .offline)
         listening = Task { await listen() }
     }
@@ -211,41 +240,51 @@ public actor BridgeServer {
             try await Task.sleep(for: timing.handshake)
             link.close()
         }
-        let trusted = (try? await authenticate(link)) ?? false
+        let caller = (try? await authenticate(link)) ?? .stranger
         timeout.cancel()
         strangers -= 1
-        if trusted { await converse(link) }
+        switch caller {
+        case .stranger: break
+        case .session: await converse(link)
+        case .push(let id, let count, let bytes): await collect(id, count: count, bytes: bytes, over: link)
+        case .pull(let id): await deliver(id, over: link)
+        }
     }
 
     /// Finds out who is calling. Only a phone that shows the secret of the current code, or one that
     /// was already paired, gets through.
-    private func authenticate(_ link: Link) async throws -> Bool {
+    private func authenticate(_ link: Link) async throws -> Caller {
         try await link.open(on: queue)
-        guard let fingerprint = link.peerFingerprint else { return false }
+        guard let fingerprint = link.peerFingerprint else { return .stranger }
         var message = try await link.receive(limit: Link.unverifiedLimit)
 
         if case .pair(let secret, let phoneName) = message {
             guard let offer = snapshot.offer, offer.accepts(secret) else {
                 try await link.send(.error(code: "bad_secret"))
-                return false
+                return .stranger
             }
             snapshot.offer = nil
-            guard remember(PairedPhone(name: Self.tidy(phoneName), fingerprint: fingerprint)) else { return false }
+            guard remember(PairedPhone(name: Self.tidy(phoneName), fingerprint: fingerprint)) else { return .stranger }
             try await link.send(.paired(name: name))
             message = try await link.receive(limit: Link.unverifiedLimit)
         }
 
-        guard case .hello(let version, let phoneName) = message else { return false }
-        guard version == Self.protocolVersion else {
+        if case .hello(let version, _) = message, version != Self.protocolVersion {
             try await link.send(.error(code: "bad_version"))
-            return false
+            return .stranger
         }
         guard var phone, phone.fingerprint == fingerprint else {
             try await link.send(.error(code: "not_paired"))
-            return false
+            return .stranger
         }
-        phone.name = Self.tidy(phoneName)
-        return phone == self.phone || remember(phone)
+        switch message {
+        case .hello(_, let phoneName):
+            phone.name = Self.tidy(phoneName)
+            return phone == self.phone || remember(phone) ? .session : .stranger
+        case .push(let id, let count, let bytes): return .push(id: id, count: count, bytes: bytes)
+        case .pull(let id): return .pull(id: id)
+        default: return .stranger
+        }
     }
 
     private func converse(_ link: Link) async {
@@ -288,6 +327,8 @@ public actor BridgeServer {
             let link = session?.link
             forgetPhone()
             link?.close()
+        case .cancel(let id, let reason):
+            transferEnded(id, reason: reason)
         default:
             break
         }
@@ -323,6 +364,7 @@ public actor BridgeServer {
 
     private func forgetPhone() {
         guard let identity else { return }
+        cancelAllTransfers()
         do {
             try store.save(identity: identity, phone: nil)
         } catch {

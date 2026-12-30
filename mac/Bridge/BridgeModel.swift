@@ -8,6 +8,8 @@ import Observation
 final class BridgeModel {
     private(set) var snapshot: BridgeSnapshot
     @ObservationIgnored private let server: BridgeServer?
+    @ObservationIgnored private var notifier: Notifier?
+    @ObservationIgnored private var menuBarDrop: MenuBarDrop?
 
     /// Without a server it shows a fixed state, for previews.
     init(snapshot: BridgeSnapshot = .init(), server: BridgeServer? = nil) {
@@ -19,18 +21,42 @@ final class BridgeModel {
         let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier ?? "bridge")
         let server = BridgeServer(
             name: Host.current().localizedName ?? ProcessInfo.processInfo.hostName,
-            store: BridgeStore(folder: folder)
+            store: BridgeStore(folder: folder),
+            downloads: .downloadsDirectory
         )
         let model = BridgeModel(server: server)
         Task { [weak model] in
-            for await snapshot in server.snapshots { model?.snapshot = snapshot }
+            for await snapshot in server.snapshots { model?.show(snapshot) }
         }
+        model.notifier = Notifier()
+        model.menuBarDrop = MenuBarDrop(
+            canDrop: { [weak model] in model?.snapshot.connection == .connected },
+            drop: { [weak model] in model?.send($0) }
+        )
         Task { await server.start() }
         Task {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
             for await _ in wakes.map({ _ in () }) { await server.checkConnection(quickly: false) }
         }
         return model
+    }
+
+    private func show(_ new: BridgeSnapshot) {
+        let old = snapshot
+        snapshot = new
+        menuBarDrop?.attach()
+        notifier?.transfersChanged(from: old.transfers, to: new.transfers, phone: new.phoneName ?? "Android")
+    }
+
+    func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.message = String(localized: "Choose what to send to \(snapshot.phoneName ?? "Android")")
+        panel.prompt = String(localized: "Send")
+        NSApplication.shared.activate()
+        Task {
+            if await panel.begin() == .OK { send(panel.urls) }
+        }
     }
 
     /// Someone is looking, so what the menu says must be true.
@@ -40,6 +66,9 @@ final class BridgeModel {
     func ring() { perform { await $0.ring() } }
     func stopRinging() { perform { await $0.stopRinging() } }
     func unpair() { perform { await $0.unpair() } }
+    func send(_ files: [URL]) { perform { await $0.send(files) } }
+    func cancel(_ transfer: Transfer) { perform { await $0.cancelTransfer(transfer.id) } }
+    func dismiss(_ transfer: Transfer) { perform { await $0.dismissTransfer(transfer.id) } }
 
     private func perform(_ action: @escaping @Sendable (BridgeServer) async -> Void) {
         guard let server else { return }

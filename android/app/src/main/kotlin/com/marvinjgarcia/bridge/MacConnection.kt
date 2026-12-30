@@ -56,7 +56,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             val sockets = wakeups.wifi.value?.socketFactory ?: SocketFactory.getDefault()
             link = MacLink.open(endpoint, mac.fingerprint, PhoneIdentityStore.get(), sockets)
             val name = link.greet(controller.phoneName)
-            controller.connected(link, mac.copy(name = name, endpoint = endpoint))
+            controller.connected(link, mac.copy(name = name, endpoint = endpoint), sockets)
             return link
         } catch (e: RefusedException) {
             Log.w(BridgeController.TAG, "The Mac refused this phone", e)
@@ -110,6 +110,8 @@ class MacConnection(private val context: Context, private val controller: Bridge
             Message.Ring -> controller.ringer.start()
             Message.StopRing -> controller.ringer.stop()
             Message.Ping -> link.send(Message.Pong)
+            is Message.Offer -> controller.scope.launch { controller.files.receive(message) }
+            is Message.Cancel -> controller.files.endedByMac(message.id, message.reason)
             Message.Unpair -> {
                 controller.forgottenByMac()
                 return false

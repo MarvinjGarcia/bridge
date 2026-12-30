@@ -33,6 +33,21 @@ The key of the phone is in the Android Keystore and cannot be copied.
 
 The Mac app only listens, but it also has `com.apple.security.network.client`. Without it, macOS 27 drops the connections that come from other devices and says nothing: the app looks fine, and connections from the same Mac work. Test network changes from a real phone.
 
+## Files arrive without asking
+
+The phone and the Mac belong to the same person and are paired, so whatever one sends is saved in the Downloads folder of the other. That is the point of the app. In exchange:
+
+- Only the paired device can send. Any other gets an error before it can say what it brings.
+- A file appears in Downloads only when it is complete, and it never replaces another.
+- macOS marks what arrives as downloaded from outside, so Gatekeeper checks an app before it opens for the first time.
+- Any app on the phone can use the share menu, so it could send a file to the Mac if the user has it open. Android shows a message each time.
+
+Folders are left out for now: the protocol would have to say where each file goes inside them.
+
+## Dropping files on the menu bar icon
+
+`MenuBarExtra` does not accept files. The app adds an invisible view to the button that SwiftUI creates, which is not documented. If a version of macOS changes it, dropping stops working and nothing else does.
+
 ## Working name
 
 The project uses the neutral name `bridge` until the brand is chosen.

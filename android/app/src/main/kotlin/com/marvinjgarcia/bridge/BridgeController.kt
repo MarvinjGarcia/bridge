@@ -11,6 +11,7 @@ import com.marvinjgarcia.bridge.core.PairingCode
 import com.marvinjgarcia.bridge.core.RefusedException
 import java.io.IOException
 import java.security.GeneralSecurityException
+import javax.net.SocketFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,15 +30,22 @@ data class BridgeState(
     enum class Problem { NOT_A_CODE, NEWER_VERSION, EXPIRED, UNREACHABLE, FORGOTTEN }
 }
 
+/** How to reach the Mac while the session is open. */
+class Route(val mac: PairedMac, val sockets: SocketFactory)
+
 /** Knows which Mac is paired and what the screen has to show. */
 class BridgeController(private val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val ringer = Ringer(context, scope)
+    val files = FileTransfers(context, this)
 
     private val store = MacStore(context)
     private val finder = MacFinder(context)
     private val _state = MutableStateFlow(BridgeState(mac = store.load()))
     val state: StateFlow<BridgeState> = _state.asStateFlow()
+
+    private val _route = MutableStateFlow<Route?>(null)
+    val route: StateFlow<Route?> = _route.asStateFlow()
 
     /** The open session, if there is one. */
     @Volatile
@@ -92,20 +100,26 @@ class BridgeController(private val context: Context) {
     fun unpair() {
         scope.launch(Dispatchers.IO) {
             // First the goodbye: forgetting the Mac closes the connection.
-            try {
-                link?.send(Message.Unpair)
-            } catch (e: IOException) {
-                Log.w(TAG, "The Mac did not hear the goodbye", e)
-            }
+            tell(Message.Unpair)
             forget(null)
+        }
+    }
+
+    /** Sends a message if there is a session. It blocks. */
+    fun tell(message: Message) {
+        try {
+            link?.send(message)
+        } catch (e: IOException) {
+            Log.w(TAG, "The Mac did not hear $message", e)
         }
     }
 
     /** The Mac no longer wants this phone. */
     fun forgottenByMac() = forget(BridgeState.Problem.FORGOTTEN)
 
-    fun connected(link: MacLink, mac: PairedMac) {
+    fun connected(link: MacLink, mac: PairedMac, sockets: SocketFactory) {
         this.link = link
+        _route.value = Route(mac, sockets)
         store.save(mac)
         _state.update { it.copy(mac = mac, connected = true, problem = null) }
     }
@@ -113,12 +127,15 @@ class BridgeController(private val context: Context) {
     fun disconnected(link: MacLink) {
         if (this.link !== link) return
         this.link = null
+        _route.value = null
         // The sound goes on: whoever closed the Mac may be on the way to find the phone.
         _state.update { it.copy(connected = false) }
     }
 
     private fun forget(problem: BridgeState.Problem?) {
         link = null
+        _route.value = null
+        files.cancelAll()
         ringer.stop()
         store.clear()
         _state.update { BridgeState(problem = problem) }

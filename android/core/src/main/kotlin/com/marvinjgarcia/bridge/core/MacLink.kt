@@ -25,7 +25,7 @@ class PhoneIdentity(val key: PrivateKey, val certificate: X509Certificate)
 /** The Mac understood the request and said no. `code` is one of the errors of the protocol. */
 class RefusedException(val code: String) : IOException("The Mac refused: $code")
 
-/** An encrypted connection to a Mac that carries whole messages. Its calls block. */
+/** An encrypted connection to a Mac that carries whole messages, and pieces of files. Its calls block. */
 class MacLink private constructor(private val socket: SSLSocket) : Closeable {
     private val input = DataInputStream(socket.inputStream.buffered())
     private val output = socket.outputStream
@@ -78,6 +78,85 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
         }
     }
 
+    /** Takes files to the Mac. It needs a connection of its own. Returns when the Mac has saved them. */
+    fun push(id: String, files: List<OutgoingFile>, listener: TransferListener) {
+        socket.soTimeout = STALL_LIMIT_MS
+        val sizes = files.map { it.size }
+        send(Message.Push(id, files.size, if (null in sizes) null else sizes.sumOf { it ?: 0 }))
+        expect<Message.Go>()
+
+        // The length goes just before the piece, so that both leave together.
+        val frame = ByteArray(4 + CHUNK)
+        for (file in files) {
+            listener.started(file.name)
+            reading { file.open() }.use { input ->
+                send(Message.File(file.name, file.size))
+                while (true) {
+                    val length = reading { input.read(frame, 4, CHUNK) }
+                    if (length < 0) break
+                    if (length == 0) continue
+                    sendPiece(frame, length)
+                    listener.moved(length)
+                }
+                sendPiece(frame, 0)
+            }
+        }
+        expect<Message.Received>()
+    }
+
+    /** Brings the files of an offer. It needs a connection of its own. */
+    fun pull(offer: Message.Offer, listener: TransferListener, create: (name: String) -> Draft) {
+        socket.soTimeout = STALL_LIMIT_MS
+        send(Message.Pull(offer.id))
+        var piece = ByteArray(CHUNK)
+        repeat(offer.count) {
+            val name = safeFileName(expect<Message.File>().name)
+            listener.started(name)
+            saving { create(name) }.use { draft ->
+                while (true) {
+                    val length = input.readInt()
+                    if (length !in 0..CHUNK_LIMIT) throw IOException("Piece of $length bytes")
+                    if (length == 0) break
+                    if (length > piece.size) piece = ByteArray(length)
+                    input.readFully(piece, 0, length)
+                    saving { draft.write(piece, length) }
+                    listener.moved(length)
+                }
+                saving { draft.keep() }
+            }
+        }
+        send(Message.Received)
+    }
+
+    private fun sendPiece(frame: ByteArray, length: Int) {
+        ByteBuffer.wrap(frame).putInt(length)
+        synchronized(output) {
+            output.write(frame, 0, 4 + length)
+            output.flush()
+        }
+    }
+
+    private inline fun <reified T : Message> expect(): T = when (val answer = receive()) {
+        is T -> answer
+        is Message.Error -> throw RefusedException(answer.code)
+        else -> throw IOException("Unexpected answer")
+    }
+
+    /** Other apps provide the files, and they can fail in any way. */
+    private inline fun <T> reading(work: () -> T): T = try {
+        work()
+    } catch (e: Exception) {
+        throw TransferException(TransferException.Reason.CANNOT_READ, e)
+    }
+
+    private inline fun <T> saving(work: () -> T): T = try {
+        work()
+    } catch (e: TransferException) {
+        throw e
+    } catch (e: Exception) {
+        throw TransferException(TransferException.Reason.CANNOT_SAVE, e)
+    }
+
     override fun close() {
         try {
             socket.close()
@@ -91,6 +170,11 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
         private const val CONNECT_TIMEOUT_MS = 3_000
         private const val ANSWER_TIMEOUT_MS = 10_000
         private const val SILENCE_LIMIT_MS = 240_000
+        private const val STALL_LIMIT_MS = 30_000
+
+        /** The size of the pieces to send, and the largest one to accept. */
+        private const val CHUNK = 131_072
+        private const val CHUNK_LIMIT = 1_048_576
 
         /** Connects only if the other side owns the certificate with that fingerprint. */
         fun open(

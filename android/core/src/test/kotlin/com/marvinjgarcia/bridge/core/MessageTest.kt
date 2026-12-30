@@ -11,10 +11,13 @@ class MessageTest {
         val messages = listOf(
             Message.Pair("s", "n"), Message.Paired("n"), Message.Hello(1, "n"), Message.Battery(83, true),
             Message.Ring, Message.StopRing, Message.RingState(true), Message.Ping, Message.Pong, Message.Unpair,
-            Message.Error("c"),
+            Message.Error("c"), Message.Push("i", 2, 5_000_000_000), Message.Push("i", 1), Message.Pull("i"),
+            Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.Received,
+            Message.Cancel("i"), Message.Cancel("i", "no_space"),
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())
+        assertEquals("""{"type":"push","id":"i","count":1}""", Message.Push("i", 1).toJson())
         assertEquals("""{"type":"battery","level":83,"charging":true}""", Message.Battery(83, true).toJson())
     }
 

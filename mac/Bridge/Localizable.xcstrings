@@ -2,6 +2,36 @@
   "sourceLanguage" : "en",
   "version" : "1.0",
   "strings" : {
+    "%@ of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "%lld files" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld archivos"
+          }
+        }
+      }
+    },
+    "1 file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 archivo"
+          }
+        }
+      }
+    },
     "Allow access to the local network in System Settings → Privacy & Security → Local Network." : {
       "localizations" : {
         "es" : {
@@ -42,12 +72,42 @@
         }
       }
     },
+    "Cancelled" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelado"
+          }
+        }
+      }
+    },
+    "Choose what to send to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué enviar a %@"
+          }
+        }
+      }
+    },
     "Connected" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectado"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar"
           }
         }
       }
@@ -92,22 +152,22 @@
         }
       }
     },
-    "Open the app on your Android phone and scan the code that appears here." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre la app en tu teléfono Android y escanea el código que aparece aquí."
-          }
-        }
-      }
-    },
     "Open at login" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "Open the app on your Android phone and scan the code that appears here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la app en tu teléfono Android y escanea el código que aparece aquí."
           }
         }
       }
@@ -132,6 +192,16 @@
         }
       }
     },
+    "Received from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibido de %@"
+          }
+        }
+      }
+    },
     "Ring phone" : {
       "localizations" : {
         "es" : {
@@ -142,12 +212,82 @@
         }
       }
     },
+    "Saved in Downloads" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en Descargas"
+          }
+        }
+      }
+    },
     "Scan this code with the app on your phone" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escanea este código con la app de tu teléfono"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar"
+          }
+        }
+      }
+    },
+    "Send files…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar archivos…"
+          }
+        }
+      }
+    },
+    "Sending from %@ failed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló el envío desde %@"
+          }
+        }
+      }
+    },
+    "Sending to %@ failed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló el envío a %@"
+          }
+        }
+      }
+    },
+    "Sent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar en el Finder"
           }
         }
       }
@@ -172,6 +312,36 @@
         }
       }
     },
+    "The connection was lost. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdió la conexión. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "The file could not be read." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el archivo."
+          }
+        }
+      }
+    },
+    "The file could not be saved in Downloads." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el archivo en Descargas."
+          }
+        }
+      }
+    },
     "The pairing could not be saved." : {
       "localizations" : {
         "es" : {
@@ -192,12 +362,52 @@
         }
       }
     },
+    "The phone could not read the file." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono no pudo leer el archivo."
+          }
+        }
+      }
+    },
+    "The phone could not save the file." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono no pudo guardar el archivo."
+          }
+        }
+      }
+    },
     "The phone did not answer. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "El teléfono no respondió. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "There is not enough space on the phone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay espacio suficiente en el teléfono."
+          }
+        }
+      }
+    },
+    "There is not enough space on this Mac." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay espacio suficiente en esta Mac."
           }
         }
       }
@@ -238,6 +448,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desemparejar…"
+          }
+        }
+      }
+    },
+    "Waiting for the phone…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando al teléfono…"
+          }
+        }
+      }
+    },
+    "You can also drop them on the icon in the menu bar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También puedes soltarlos sobre el ícono de la barra de menú."
           }
         }
       }

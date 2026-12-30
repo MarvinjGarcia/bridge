@@ -13,7 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -62,6 +64,21 @@ class BridgeService : Service() {
                 else notifications.hide(Notifications.RINGING)
             }
         }
+        scope.launch {
+            // What this phone sends has the notification of SendService.
+            controller.files.transfers.map { list -> list.filter { it.active && it.incoming } }.conflate().collect { list ->
+                list.forEach { notifications.show(Notifications.TRANSFER, notifications.progress(it), it.id) }
+                delay(Notifications.PROGRESS_EVERY)
+            }
+        }
+        scope.launch {
+            controller.files.finished.collect {
+                // The last progress may be about to come out, and it would replace this one.
+                delay(Notifications.PROGRESS_EVERY)
+                if (it.state == Transfer.State.CANCELLED) notifications.hide(Notifications.TRANSFER, it.id)
+                else notifications.show(Notifications.TRANSFER, notifications.result(it), it.id)
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -89,6 +106,12 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             BridgeService.start(context)
         }
+    }
+}
+
+class CancelTransferReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        context.bridge.files.cancel(intent.data?.schemeSpecificPart ?: return)
     }
 }
 

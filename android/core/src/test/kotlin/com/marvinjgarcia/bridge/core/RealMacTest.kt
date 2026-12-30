@@ -1,18 +1,23 @@
 package com.marvinjgarcia.bridge.core
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
+import java.text.Normalizer
+import java.text.Normalizer.Form.NFC
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlin.concurrent.thread
+import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,6 +78,72 @@ class RealMacTest {
     }
 
     @Test
+    fun `files go to the Mac whole`() = withSession { code, _ ->
+        val photo = Random(1).nextBytes(3_000_000)
+        val listener = Counter()
+        val files = listOf("foto ñ.jpg" to photo, "empty.txt" to ByteArray(0), "../foto ñ.jpg" to "x".toByteArray())
+        open(code).use { link ->
+            link.push("a", files.map { (name, content) -> OutgoingFile(name, content.size.toLong()) { content.inputStream() } }, listener)
+        }
+        waitFor("transfer incoming done 3000001/3000001")
+        assertEquals(3_000_001, listener.moved)
+        val saved = File(folder, "mac/downloads").listFiles()!!.associate { it.name to it.readBytes().toList() }
+        assertEquals(setOf("foto ñ.jpg", "empty.txt", "_foto ñ.jpg"), saved.keys.map { Normalizer.normalize(it, NFC) }.toSet())
+        assertEquals(photo.toList(), saved.entries.first { it.key.startsWith("foto") }.value)
+    }
+
+    @Test
+    fun `files come from the Mac whole`() = withSession { code, session ->
+        val photo = Random(2).nextBytes(3_000_000)
+        val sources = listOf("canción.mp3" to photo, "empty.txt" to ByteArray(0)).map { (name, content) ->
+            File(folder, name).apply { writeBytes(content) }
+        }
+        tell("send " + sources.joinToString("|") { it.path })
+        val offer = session.receive() as Message.Offer
+        assertEquals(2 to 3_000_000L, offer.count to offer.bytes)
+
+        val drafts = mutableListOf<MemoryDraft>()
+        val listener = Counter()
+        open(code).use { link -> link.pull(offer, listener) { name -> MemoryDraft(name).also(drafts::add) } }
+        waitFor("transfer outgoing done 3000000/3000000")
+        assertEquals(listOf("canción.mp3", "empty.txt"), drafts.map { it.name })
+        assertTrue(drafts.all { it.kept })
+        assertEquals(photo.toList(), drafts[0].content.toByteArray().toList())
+        assertEquals(3_000_000, listener.moved)
+    }
+
+    @Test
+    fun `a file that cannot be read or saved is not a network problem`() = withSession { code, session ->
+        val broken = OutgoingFile("a.txt", 1) { throw SecurityException("no permission") }
+        val reading = assertThrows(TransferException::class.java) {
+            open(code).use { it.push("a", listOf(broken), Counter()) }
+        }
+        assertEquals(TransferException.Reason.CANNOT_READ, reading.reason)
+
+        tell("send " + File(folder, "b.txt").apply { writeText("b") }.path)
+        val offer = session.receive() as Message.Offer
+        val draft = object : Draft {
+            var closed = false
+            override fun write(piece: ByteArray, length: Int) = throw IOException("disk")
+            override fun keep() = Unit
+            override fun close() { closed = true }
+        }
+        val saving = assertThrows(TransferException::class.java) {
+            open(code).use { link -> link.pull(offer, Counter()) { draft } }
+        }
+        assertEquals(TransferException.Reason.CANNOT_SAVE, saving.reason)
+        assertTrue(draft.closed)
+    }
+
+    @Test
+    fun `an old offer is gone`() = withSession { code, _ ->
+        val refusal = assertThrows(RefusedException::class.java) {
+            open(code).use { link -> link.pull(Message.Offer("old", 1), Counter()) { MemoryDraft(it) } }
+        }
+        assertEquals("gone", refusal.code)
+    }
+
+    @Test
     fun `a code works only once`() {
         val code = askForCode()
         open(code).use { it.pair(code.secret, "First") }
@@ -105,6 +176,30 @@ class RealMacTest {
         mac.destroy()
         mac.waitFor()
         assertThrows(IOException::class.java) { open(code) }
+    }
+
+    private fun withSession(test: (PairingCode, MacLink) -> Unit) {
+        val code = askForCode()
+        open(code).use { it.pair(code.secret, "Pixel 8") }
+        open(code).use { session ->
+            session.greet("Pixel 8")
+            waitFor("connection=connected")
+            test(code, session)
+        }
+    }
+
+    private class Counter : TransferListener {
+        var moved = 0
+        override fun started(name: String) = Unit
+        override fun moved(bytes: Int) { moved += bytes }
+    }
+
+    private class MemoryDraft(val name: String) : Draft {
+        val content = ByteArrayOutputStream()
+        var kept = false
+        override fun write(piece: ByteArray, length: Int) = content.write(piece, 0, length)
+        override fun keep() { kept = true }
+        override fun close() = Unit
     }
 
     private fun open(code: PairingCode, identity: PhoneIdentity = this.identity) =

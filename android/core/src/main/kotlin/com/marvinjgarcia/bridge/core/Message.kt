@@ -52,6 +52,34 @@ sealed interface Message {
     data object Unpair : Message
 
     @Serializable
+    @SerialName("push")
+    data class Push(val id: String, val count: Int, val bytes: Long? = null) : Message
+
+    @Serializable
+    @SerialName("pull")
+    data class Pull(val id: String) : Message
+
+    @Serializable
+    @SerialName("offer")
+    data class Offer(val id: String, val count: Int, val bytes: Long? = null) : Message
+
+    @Serializable
+    @SerialName("go")
+    data object Go : Message
+
+    @Serializable
+    @SerialName("file")
+    data class File(val name: String, val size: Long? = null) : Message
+
+    @Serializable
+    @SerialName("received")
+    data object Received : Message
+
+    @Serializable
+    @SerialName("cancel")
+    data class Cancel(val id: String, val reason: String? = null) : Message
+
+    @Serializable
     @SerialName("error")
     data class Error(val code: String) : Message
 

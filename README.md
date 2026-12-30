@@ -12,7 +12,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] See the phone's battery level in the Mac menu bar
 - [x] Ring the phone from the Mac, even when it is on silent
 - [x] Open by itself when you log in to the Mac, with a switch in the menu to turn it off
-- [ ] Send files in both directions without accepting each transfer
+- [x] Send files in both directions without accepting each transfer
 - [ ] Share the clipboard in both directions
 - [ ] See and control the music playing on the phone
 
@@ -30,6 +30,13 @@ You need a recent Xcode (this was made with 27.3), and Android Studio or the And
    ```
 
 3. Choose "Show pairing code" on the Mac and scan it with the app on the phone. Both must be on the same Wi-Fi network.
+
+## Send files
+
+- **From the phone:** share them from any app and choose Bridge, or use "Send files" in the app.
+- **From the Mac:** choose "Send files…" in the menu, or drop them on the icon in the menu bar.
+
+They arrive in the Downloads folder.
 
 ## Tests
 
@@ -53,6 +60,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 
 - Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
 - If the Mac has been asleep for a while, a phone with the screen off can take up to five minutes to connect again. Turning the screen on makes it connect at once.
+- Folders cannot be sent. Compress them first.
 - In "Total silence" mode Android also mutes alarms, so the phone does not ring.
 
 ## Structure
@@ -66,7 +74,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 ## Roadmap
 
 1. Pairing with a QR code, battery level and ringing the phone (done)
-2. File transfer
+2. File transfer (done)
 3. Clipboard
 4. Music controls
 

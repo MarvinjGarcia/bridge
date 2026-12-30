@@ -40,7 +40,7 @@ The QR code gives the phone the identity of the Mac, and the secret gives the Ma
 
 ## Session
 
-The first message from the phone is `pair` or `hello`. A `hello` from an unknown phone gets the error `not_paired`, and the phone forgets the Mac.
+The first message from the phone is `pair` or `hello`, or `push` or `pull` in a connection for files. If an unknown phone sends any of the last three it gets the error `not_paired`, and the phone forgets the Mac.
 
 | Message | Direction | Fields |
 |---|---|---|
@@ -54,8 +54,25 @@ The first message from the phone is `pair` or `hello`. A `hello` from an unknown
 | `ping` | Mac → phone | |
 | `pong` | phone → Mac | |
 | `unpair` | both | |
-| `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version` |
+| `offer` | Mac → phone | `id`, `count`, `bytes` |
+| `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
+| `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version`, `no_space`, `gone`, `refused` |
 
 The phone sends `battery` and `ring_state` right after `hello`, and again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
+
+## Files
+
+Files travel in a connection of their own, so that a large one does not delay the session. The phone always opens it, with the same TLS and certificates. A transfer has an `id`, chosen by the side that sends, and one or more files.
+
+**From the phone.** The phone sends `push` with `id`, `count` and `bytes`. The Mac checks that they fit and answers `go`, or `error`. Then come the files, and at the end the Mac answers `received`.
+
+**From the Mac.** The Mac sends `offer` in the session. The phone opens a connection and sends `pull` with the `id`. Then come the files, and at the end the phone answers `received`. An offer expires after 20 seconds, and after that `pull` gets the error `gone`.
+
+Each file is a message `file`, with `name` and `size`, followed by its content in pieces. A piece is a 4-byte big-endian length and that many bytes, 1,048,576 at most. A piece of length 0 is the end of the file. `size` and `bytes` are only for showing the progress, and are missing when some app does not know them.
+
+- A file without its last piece is incomplete, and whoever receives it deletes it.
+- Whoever receives a name removes from it anything that could point to another folder or hide the file, and never replaces a file that exists.
+- To cancel, or if a side cannot go on, it sends `cancel` in the session and then closes the connection of the files. Without that message, a closed connection means that the network failed.
+- Either side closes a connection that has not moved in 30 seconds.

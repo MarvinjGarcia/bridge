@@ -1,10 +1,12 @@
 package com.marvinjgarcia.bridge
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -33,6 +35,8 @@ class MainActivity : ComponentActivity() {
             val state by controller.state.collectAsStateWithLifecycle()
             val ringing by controller.ringer.ringing.collectAsStateWithLifecycle()
 
+            val transfers by controller.files.transfers.collectAsStateWithLifecycle()
+
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
             LifecycleResumeEffect(Unit) {
                 canNotify = Notifications.canNotify(this@MainActivity)
@@ -43,6 +47,9 @@ class MainActivity : ComponentActivity() {
             }
             val scan = rememberLauncherForActivityResult(ScanContract()) { result ->
                 result.contents?.let(controller::pair)
+            }
+            val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+                if (files.isNotEmpty()) SendService.start(this, files)
             }
             // The best moment to ask is when there is something to notify about.
             LaunchedEffect(state.mac != null) {
@@ -56,6 +63,7 @@ class MainActivity : ComponentActivity() {
                 BridgeScreen(
                     state = state,
                     ringing = ringing,
+                    transfers = transfers,
                     canNotify = canNotify,
                     onScan = {
                         scan.launch(
@@ -67,6 +75,16 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     onUnpair = controller::unpair,
+                    onSend = { choose.launch(arrayOf("*/*")) },
+                    onCancel = { controller.files.cancel(it.id) },
+                    onDismiss = { controller.files.dismiss(it.id) },
+                    onOpen = {
+                        try {
+                            startActivity(it.viewIntent(this))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(this, R.string.nothing_opens_it, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onStopRinging = controller.ringer::stop,
                     onAllowNotifications = {
                         startActivity(

@@ -40,6 +40,8 @@ public struct BridgeSnapshot: Equatable, Sendable {
     public var ring = Ring.idle
     public var offer: PairingOffer?
     public var problem: Problem?
+    /// The ones in progress and the last one that finished.
+    public var transfers: [Transfer] = []
 
     public init() {}
 }

@@ -8,8 +8,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import kotlin.time.Duration.Companion.milliseconds
 
 class Notifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -23,6 +25,12 @@ class Notifications(private val context: Context) {
                 NotificationChannel(
                     RINGING_CHANNEL, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH,
                 ).apply { setSound(null, null) },
+                NotificationChannel(
+                    PROGRESS_CHANNEL, context.getString(R.string.channel_progress), NotificationManager.IMPORTANCE_LOW,
+                ).apply { setShowBadge(false) },
+                NotificationChannel(
+                    FILES_CHANNEL, context.getString(R.string.channel_files), NotificationManager.IMPORTANCE_DEFAULT,
+                ),
             )
         )
     }
@@ -57,11 +65,55 @@ class Notifications(private val context: Context) {
             .build()
     }
 
-    fun show(id: Int, notification: Notification) {
-        if (canNotify(context)) manager.notify(id, notification)
+    /** While it finds out what the files are. */
+    fun preparing(): Notification = working().setContentTitle(context.getString(R.string.preparing)).setProgress(0, 0, true).build()
+
+    fun progress(transfer: Transfer): Notification {
+        val cancel = PendingIntent.getBroadcast(
+            context, 0,
+            Intent(context, CancelTransferReceiver::class.java).setData(Uri.fromParts("transfer", transfer.id, null)),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val progress = transfer.progress.takeIf { transfer.state == Transfer.State.MOVING }
+        return working()
+            .setContentTitle(transfer.title(context))
+            .setContentText(transfer.status(context))
+            .setProgress(100, ((progress ?: 0f) * 100).toInt(), progress == null)
+            .addAction(0, context.getString(R.string.cancel), cancel)
+            .build()
     }
 
-    fun hide(id: Int) = manager.cancel(id)
+    fun result(transfer: Transfer): Notification {
+        val arrived = transfer.incoming && transfer.state == Transfer.State.DONE
+        val open = if (!arrived) openApp() else PendingIntent.getActivity(
+            context, transfer.id.hashCode(), transfer.viewIntent(context), PendingIntent.FLAG_IMMUTABLE,
+        )
+        // That something was sent is good to know, but not worth a sound nor staying there.
+        val quiet = transfer.state == Transfer.State.DONE && !transfer.incoming
+        return NotificationCompat.Builder(context, if (quiet) PROGRESS_CHANNEL else FILES_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(transfer.title(context))
+            .setContentText(transfer.status(context))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .apply { if (quiet) setTimeoutAfter(SENT_MS) }
+            .build()
+    }
+
+    private fun working() = NotificationCompat.Builder(context, PROGRESS_CHANNEL)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentIntent(openApp())
+        .setOngoing(true)
+        .setSilent(true)
+        .setOnlyAlertOnce(true)
+        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+    fun show(id: Int, notification: Notification, tag: String? = null) {
+        if (canNotify(context)) manager.notify(tag, id, notification)
+    }
+
+    fun hide(id: Int, tag: String? = null) = manager.cancel(tag, id)
 
     private fun openApp() = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
@@ -70,8 +122,16 @@ class Notifications(private val context: Context) {
     companion object {
         const val CONNECTION = 1
         const val RINGING = 2
+        const val SENDING = 3
+        const val TRANSFER = 4
+
+        /** Android drops the updates of an app that sends too many. */
+        val PROGRESS_EVERY = 500.milliseconds
+        private const val SENT_MS = 20_000L
         private const val CONNECTION_CHANNEL = "connection"
         private const val RINGING_CHANNEL = "ringing"
+        private const val PROGRESS_CHANNEL = "progress"
+        private const val FILES_CHANNEL = "files"
 
         fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

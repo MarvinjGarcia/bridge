@@ -12,6 +12,13 @@ public enum Message: Equatable, Sendable {
     case ping
     case pong
     case unpair
+    case push(id: String, count: Int, bytes: Int64?)
+    case pull(id: String)
+    case offer(id: String, count: Int, bytes: Int64?)
+    case go
+    case file(name: String, size: Int64?)
+    case received
+    case cancel(id: String, reason: String?)
     case error(code: String)
     /// A type this version does not know. It must be ignored.
     case unknown(type: String)
@@ -27,6 +34,11 @@ extension Message: Codable {
         var charging: Bool?
         var ringing: Bool?
         var code: String?
+        var id: String?
+        var count: Int?
+        var bytes: Int64?
+        var size: Int64?
+        var reason: String?
     }
 
     public init(from decoder: Decoder) throws {
@@ -57,6 +69,15 @@ extension Message: Codable {
         case "ping": self = .ping
         case "pong": self = .pong
         case "unpair": self = .unpair
+        case "push":
+            self = .push(id: try required(wire.id, "id"), count: try required(wire.count, "count"), bytes: wire.bytes)
+        case "pull": self = .pull(id: try required(wire.id, "id"))
+        case "offer":
+            self = .offer(id: try required(wire.id, "id"), count: try required(wire.count, "count"), bytes: wire.bytes)
+        case "go": self = .go
+        case "file": self = .file(name: try required(wire.name, "name"), size: wire.size)
+        case "received": self = .received
+        case "cancel": self = .cancel(id: try required(wire.id, "id"), reason: wire.reason)
         case "error": self = .error(code: try required(wire.code, "code"))
         default: self = .unknown(type: wire.type)
         }
@@ -88,6 +109,29 @@ extension Message: Codable {
         case .ping: wire.type = "ping"
         case .pong: wire.type = "pong"
         case .unpair: wire.type = "unpair"
+        case .push(let id, let count, let bytes):
+            wire.type = "push"
+            wire.id = id
+            wire.count = count
+            wire.bytes = bytes
+        case .pull(let id):
+            wire.type = "pull"
+            wire.id = id
+        case .offer(let id, let count, let bytes):
+            wire.type = "offer"
+            wire.id = id
+            wire.count = count
+            wire.bytes = bytes
+        case .go: wire.type = "go"
+        case .file(let name, let size):
+            wire.type = "file"
+            wire.name = name
+            wire.size = size
+        case .received: wire.type = "received"
+        case .cancel(let id, let reason):
+            wire.type = "cancel"
+            wire.id = id
+            wire.reason = reason
         case .error(let code):
             wire.type = "error"
             wire.code = code

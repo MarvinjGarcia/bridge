@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import os
 import Security
 
 enum LinkError: Error, Equatable {
@@ -7,10 +8,13 @@ enum LinkError: Error, Equatable {
     case messageTooLong
 }
 
-/// An encrypted connection that carries whole messages.
+/// An encrypted connection that carries whole messages, and pieces of files.
 struct Link: Sendable {
     static let unverifiedLimit = 4_096
     static let limit = 65_536
+    /// The size of the pieces to send, and the largest one to accept.
+    static let chunk = 131_072
+    static let chunkLimit = 1_048_576
 
     private let connection: NWConnection
 
@@ -56,8 +60,16 @@ struct Link: Sendable {
     }
 
     func send(_ message: Message) async throws {
-        let body = try JSONEncoder().encode(message)
-        var frame = Data()
+        try await write(try JSONEncoder().encode(message))
+    }
+
+    /// A piece of a file. An empty one is the end of the file.
+    func send(chunk: Data) async throws {
+        try await write(chunk)
+    }
+
+    private func write(_ body: Data) async throws {
+        var frame = Data(capacity: 4 + body.count)
         withUnsafeBytes(of: UInt32(body.count).bigEndian) { frame.append(contentsOf: $0) }
         frame.append(body)
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
@@ -68,14 +80,24 @@ struct Link: Sendable {
     }
 
     func receive(limit: Int = Link.limit) async throws -> Message {
-        let header = try await read(4)
-        let length = header.reduce(0) { $0 << 8 | Int($1) }
+        let length = try await readLength()
         guard length > 0, length <= limit else { throw LinkError.messageTooLong }
         return try JSONDecoder().decode(Message.self, from: await read(length))
     }
 
+    /// The next piece of a file, or nil at its end.
+    func receiveChunk() async throws -> Data? {
+        let length = try await readLength()
+        guard length <= Link.chunkLimit else { throw LinkError.messageTooLong }
+        return length == 0 ? nil : try await read(length)
+    }
+
     func close() {
         connection.cancel()
+    }
+
+    private func readLength() async throws -> Int {
+        try await read(4).reduce(0) { $0 << 8 | Int($1) }
     }
 
     private func read(_ count: Int) async throws -> Data {

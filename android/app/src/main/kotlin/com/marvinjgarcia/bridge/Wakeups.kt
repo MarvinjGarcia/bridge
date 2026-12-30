@@ -82,7 +82,10 @@ class Wakeups(private val context: Context) : Closeable {
         connectivity.unregisterNetworkCallback(networks)
     }
 
-    private companion object {
-        const val ACTION_RETRY = "com.marvinjgarcia.bridge.RETRY"
+    companion object {
+        private const val ACTION_RETRY = "com.marvinjgarcia.bridge.RETRY"
+
+        /** Ends the current wait, if there is one. */
+        fun retryNow(context: Context) = context.sendBroadcast(Intent(ACTION_RETRY).setPackage(context.packageName))
     }
 }

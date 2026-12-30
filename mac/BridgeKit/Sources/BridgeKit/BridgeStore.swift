@@ -17,9 +17,11 @@ public struct BridgeStore: Sendable {
         var phone: PairedPhone?
     }
 
+    let folder: URL
     private let file: URL
 
     public init(folder: URL) {
+        self.folder = folder
         file = folder.appending(path: "bridge.json")
     }
 

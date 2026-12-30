@@ -52,7 +52,8 @@ final class Mac: Sendable {
     init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
         let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
         self.folder = folder
-        server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder), port: 0, timing: timing)
+        server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder),
+                              downloads: folder.appending(path: "downloads"), port: 0, timing: timing)
         watcher = Watcher()
         let (server, watcher) = (server, watcher)
         Task { for await snapshot in server.snapshots { await watcher.update(snapshot) } }

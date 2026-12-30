@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,17 +36,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun BridgeScreen(
     state: BridgeState,
     ringing: Boolean,
+    transfers: List<Transfer>,
     canNotify: Boolean,
     onScan: () -> Unit,
     onUnpair: () -> Unit,
+    onSend: () -> Unit,
+    onCancel: (Transfer) -> Unit,
+    onDismiss: (Transfer) -> Unit,
+    onOpen: (Transfer) -> Unit,
     onStopRinging: () -> Unit,
     onAllowNotifications: () -> Unit,
 ) {
@@ -65,7 +73,12 @@ fun BridgeScreen(
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
                     val mac = state.mac
                     if (mac == null) NotPaired(state, onScan)
-                    else Paired(mac, state.connected, canNotify, onUnpair, onAllowNotifications)
+                    else Paired(mac, state.connected, canNotify, onUnpair, onAllowNotifications) {
+                        Button(onSend, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            Text(stringResource(R.string.send_files))
+                        }
+                        transfers.forEach { TransferCard(it, onCancel, onDismiss, onOpen) }
+                    }
                 }
             }
         }
@@ -101,6 +114,7 @@ private fun ColumnScope.Paired(
     canNotify: Boolean,
     onUnpair: () -> Unit,
     onAllowNotifications: () -> Unit,
+    files: @Composable () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
 
@@ -118,6 +132,7 @@ private fun ColumnScope.Paired(
             )
         }
     }
+    files()
     if (!canNotify) {
         Card(
             Modifier.fillMaxWidth(),
@@ -148,6 +163,48 @@ private fun ColumnScope.Paired(
                 }) { Text(stringResource(R.string.unpair), color = MaterialTheme.colorScheme.error) }
             },
         )
+    }
+}
+
+@Composable
+private fun TransferCard(
+    transfer: Transfer,
+    onCancel: (Transfer) -> Unit,
+    onDismiss: (Transfer) -> Unit,
+    onOpen: (Transfer) -> Unit,
+) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                transfer.title(context),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            if (transfer.active) {
+                val progress = transfer.progress.takeIf { transfer.state == Transfer.State.MOVING }
+                if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                else LinearProgressIndicator({ progress }, Modifier.fillMaxWidth())
+            }
+            Text(
+                transfer.status(context),
+                color = with(MaterialTheme.colorScheme) { if (transfer.failed) error else onSurfaceVariant },
+            )
+            Row(Modifier.align(Alignment.End)) {
+                if (transfer.active) {
+                    TextButton({ onCancel(transfer) }) { Text(stringResource(R.string.cancel)) }
+                } else {
+                    TextButton({ onDismiss(transfer) }) { Text(stringResource(R.string.dismiss)) }
+                    if (transfer.saved.isNotEmpty()) {
+                        TextButton({ onOpen(transfer) }) { Text(stringResource(R.string.open)) }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -5,7 +5,8 @@ import Foundation
 //
 //     swift run bridge-dev <folder> [port]
 //
-// It prints a line for every change and reads: pair, ring, stop, check, unpair, quit.
+// It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
+// quit. What arrives is saved in <folder>/downloads.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -17,6 +18,7 @@ setlinebuf(stdout)
 let server = BridgeServer(
     name: "bridge-dev",
     store: BridgeStore(folder: URL(filePath: folder)),
+    downloads: URL(filePath: folder).appending(path: "downloads"),
     port: port
 )
 
@@ -28,6 +30,10 @@ Task.detached {
         if let battery = snapshot.battery { line += " battery=\(battery.level) charging=\(battery.charging)" }
         if let problem = snapshot.problem { line += " problem=\(problem)" }
         print(line)
+        for transfer in snapshot.transfers {
+            let size = transfer.bytes.map(String.init) ?? "?"
+            print("transfer \(transfer.direction) \(transfer.state) \(transfer.moved)/\(size) \(transfer.name)")
+        }
         if let offer = snapshot.offer { print("offer \(offer.url.absoluteString)") }
     }
 }
@@ -42,7 +48,11 @@ while let command = readLine() {
     case "stop": await server.stopRinging()
     case "check": Task.detached { await server.checkConnection(quickly: true) }
     case "unpair": await server.unpair()
+    case "cancel": await server.cancelEverything()
     case "quit": exit(0)
+    case let send where send.hasPrefix("send "):
+        let files = send.dropFirst(5).split(separator: "|").map { URL(filePath: String($0)) }
+        Task.detached { await server.send(files) }
     default: print("unknown command: \(command)")
     }
 }
