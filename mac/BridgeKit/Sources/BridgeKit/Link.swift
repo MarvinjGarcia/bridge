@@ -1,0 +1,124 @@
+import Foundation
+import Network
+import Security
+
+enum LinkError: Error, Equatable {
+    case closed
+    case messageTooLong
+}
+
+/// An encrypted connection that carries whole messages.
+struct Link: Sendable {
+    static let unverifiedLimit = 4_096
+    static let limit = 65_536
+
+    private let connection: NWConnection
+
+    init(_ connection: NWConnection) {
+        self.connection = connection
+    }
+
+    /// Finishes the TLS handshake.
+    func open(on queue: DispatchQueue) async throws {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            // Handlers run one at a time on `queue`. Removing this one makes sure it answers once.
+            connection.stateUpdateHandler = { [connection] state in
+                switch state {
+                case .ready:
+                    connection.stateUpdateHandler = nil
+                    done.resume()
+                case .failed(let error), .waiting(let error):
+                    connection.stateUpdateHandler = nil
+                    connection.cancel()
+                    done.resume(throwing: error)
+                case .cancelled:
+                    connection.stateUpdateHandler = nil
+                    done.resume(throwing: LinkError.closed)
+                default:
+                    break
+                }
+            }
+            connection.start(queue: queue)
+        }
+    }
+
+    /// Who is on the other side. Only meaningful once the connection is open.
+    var peerFingerprint: Fingerprint? {
+        guard let tls = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata else {
+            return nil
+        }
+        var leaf: Data?
+        sec_protocol_metadata_access_peer_certificate_chain(tls.securityProtocolMetadata) { certificate in
+            guard leaf == nil else { return }
+            leaf = SecCertificateCopyData(sec_certificate_copy_ref(certificate).takeRetainedValue()) as Data
+        }
+        return leaf.map(Fingerprint.init(certificateDER:))
+    }
+
+    func send(_ message: Message) async throws {
+        let body = try JSONEncoder().encode(message)
+        var frame = Data()
+        withUnsafeBytes(of: UInt32(body.count).bigEndian) { frame.append(contentsOf: $0) }
+        frame.append(body)
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            connection.send(content: frame, completion: .contentProcessed { error in
+                if let error { done.resume(throwing: error) } else { done.resume() }
+            })
+        }
+    }
+
+    func receive(limit: Int = Link.limit) async throws -> Message {
+        let header = try await read(4)
+        let length = header.reduce(0) { $0 << 8 | Int($1) }
+        guard length > 0, length <= limit else { throw LinkError.messageTooLong }
+        return try JSONDecoder().decode(Message.self, from: await read(length))
+    }
+
+    func close() {
+        connection.cancel()
+    }
+
+    private func read(_ count: Int) async throws -> Data {
+        try await withCheckedThrowingContinuation { done in
+            connection.receive(minimumIncompleteLength: count, maximumLength: count) { data, _, _, error in
+                if let data, data.count == count {
+                    done.resume(returning: data)
+                } else {
+                    done.resume(throwing: error ?? LinkError.closed)
+                }
+            }
+        }
+    }
+}
+
+enum SecureParameters {
+    /// TLS 1.3 with a certificate on both sides. `verify` decides about the certificate of the other
+    /// side; TLS itself proves that the other side owns the key.
+    static func make(
+        identity: DeviceIdentity,
+        queue: DispatchQueue,
+        verify: @escaping @Sendable (Fingerprint) -> Bool
+    ) throws -> NWParameters {
+        let tls = NWProtocolTLS.Options()
+        let options = tls.securityProtocolOptions
+        guard let local = sec_identity_create(try identity.secIdentity()) else {
+            throw IdentityError.unusableCertificate
+        }
+        sec_protocol_options_set_local_identity(options, local)
+        sec_protocol_options_set_min_tls_protocol_version(options, .TLSv13)
+        sec_protocol_options_set_peer_authentication_required(options, true)
+        // A resumed session would skip the certificate, which is the only proof of identity.
+        sec_protocol_options_set_tls_resumption_enabled(options, false)
+        sec_protocol_options_set_tls_tickets_enabled(options, false)
+        sec_protocol_options_set_verify_block(options, { _, trust, done in
+            let chain = SecTrustCopyCertificateChain(sec_trust_copy_ref(trust).takeRetainedValue()) as? [SecCertificate]
+            guard let leaf = chain?.first else { return done(false) }
+            done(verify(Fingerprint(certificateDER: SecCertificateCopyData(leaf) as Data)))
+        }, queue)
+
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        tcp.connectionTimeout = 10
+        return NWParameters(tls: tls, tcp: tcp)
+    }
+}

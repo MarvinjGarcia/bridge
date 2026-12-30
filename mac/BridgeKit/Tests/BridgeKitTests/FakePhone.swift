@@ -1,0 +1,92 @@
+import Foundation
+import Network
+@testable import BridgeKit
+
+/// A phone that runs on this Mac and talks to the server through the real network stack.
+struct FakePhone {
+    let identity: DeviceIdentity
+    let name: String
+    private let queue = DispatchQueue(label: "fake.phone")
+
+    init(name: String = "Pixel") throws {
+        self.name = name
+        identity = try DeviceIdentity.generate()
+    }
+
+    func connect(to offer: PairingOffer, trusting pinned: Data? = nil) async throws -> Link {
+        let expected = pinned ?? Data(base64URL: offer.field("fp"))!
+        let parameters = try SecureParameters.make(identity: identity, queue: queue) { $0.bytes == expected }
+        let port = NWEndpoint.Port(offer.field("p"))!
+        let link = Link(NWConnection(host: "127.0.0.1", port: port, using: parameters))
+        try await link.open(on: queue)
+        return link
+    }
+
+    /// Pairs and leaves the session open.
+    func pair(with offer: PairingOffer) async throws -> Link {
+        let link = try await connect(to: offer)
+        try await link.send(.pair(secret: offer.field("s"), name: name))
+        guard case .paired = try await link.receive() else { throw LinkError.closed }
+        try await greet(on: link)
+        return link
+    }
+
+    func greet(on link: Link) async throws {
+        try await link.send(.hello(version: 1, name: name))
+        guard case .hello = try await link.receive() else { throw LinkError.closed }
+    }
+}
+
+extension PairingOffer {
+    func field(_ name: String) -> String {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value ?? ""
+    }
+}
+
+/// A running server and a way to wait for its state.
+final class Mac: Sendable {
+    let server: BridgeServer
+    let folder: URL
+    private let watcher: Watcher
+
+    init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
+        let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
+        self.folder = folder
+        server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder), port: 0, timing: timing)
+        watcher = Watcher()
+        let (server, watcher) = (server, watcher)
+        Task { for await snapshot in server.snapshots { await watcher.update(snapshot) } }
+        await server.start()
+    }
+
+    deinit {
+        let server = server
+        Task { await server.stop() }
+    }
+
+    func offer() async throws -> PairingOffer {
+        // The port is known only when the listener is ready.
+        for _ in 0..<100 {
+            if let offer = await server.offerPairing() { return offer }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        throw LinkError.closed
+    }
+
+    @discardableResult
+    func wait(until condition: @Sendable (BridgeSnapshot) -> Bool) async throws -> BridgeSnapshot {
+        for _ in 0..<250 {
+            let snapshot = await watcher.latest
+            if condition(snapshot) { return snapshot }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        throw TimedOut(last: await watcher.latest)
+    }
+
+    struct TimedOut: Error { let last: BridgeSnapshot }
+
+    private actor Watcher {
+        var latest = BridgeSnapshot()
+        func update(_ snapshot: BridgeSnapshot) { latest = snapshot }
+    }
+}

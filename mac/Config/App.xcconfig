@@ -1,0 +1,21 @@
+// The visible name lives here and nowhere else. See docs/decisions.md.
+APP_NAME = Bridge
+
+// Internal. It stays the same when the name changes.
+PRODUCT_BUNDLE_IDENTIFIER = com.marvinjgarcia.bridge
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+PRODUCT_NAME = $(APP_NAME)
+PRODUCT_MODULE_NAME = BridgeApp
+INFOPLIST_KEY_CFBundleDisplayName = $(APP_NAME)
+
+// Without an Apple account the app is signed only for this Mac. To use yours, create
+// Config/Local.xcconfig (git ignores it) with:
+//     CODE_SIGN_STYLE = Automatic
+//     CODE_SIGN_IDENTITY = Apple Development
+//     DEVELOPMENT_TEAM = <your team ID>
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"

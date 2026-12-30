@@ -30,3 +30,6 @@ key.properties
 *.mobileprovision
 .env
 .env.*
+
+# Personal signing settings
+mac/Config/Local.xcconfig

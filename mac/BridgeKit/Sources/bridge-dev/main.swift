@@ -1,0 +1,48 @@
+import BridgeKit
+import Foundation
+
+// The Mac side without a window, to test the Android app from a terminal.
+//
+//     swift run bridge-dev <folder> [port]
+//
+// It prints a line for every change and reads: pair, ring, stop, check, unpair, quit.
+
+let arguments = CommandLine.arguments.dropFirst()
+guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
+    FileHandle.standardError.write(Data("usage: bridge-dev <folder> [port]\n".utf8))
+    exit(64)
+}
+
+setlinebuf(stdout)
+let server = BridgeServer(
+    name: "bridge-dev",
+    store: BridgeStore(folder: URL(filePath: folder)),
+    port: port
+)
+
+// Reading a command blocks the main thread, so the changes are printed from another one.
+Task.detached {
+    for await snapshot in server.snapshots {
+        var line = "state connection=\(snapshot.connection) ring=\(snapshot.ring)"
+        if let name = snapshot.phoneName { line += " phone=\"\(name)\"" }
+        if let battery = snapshot.battery { line += " battery=\(battery.level) charging=\(battery.charging)" }
+        if let problem = snapshot.problem { line += " problem=\(problem)" }
+        print(line)
+        if let offer = snapshot.offer { print("offer \(offer.url.absoluteString)") }
+    }
+}
+
+await server.start()
+while let command = readLine() {
+    switch command {
+    case "pair":
+        // Right after starting there is no port yet.
+        while await server.offerPairing() == nil { try? await Task.sleep(for: .milliseconds(50)) }
+    case "ring": Task.detached { await server.ring() }
+    case "stop": await server.stopRinging()
+    case "check": Task.detached { await server.checkConnection(quickly: true) }
+    case "unpair": await server.unpair()
+    case "quit": exit(0)
+    default: print("unknown command: \(command)")
+    }
+}

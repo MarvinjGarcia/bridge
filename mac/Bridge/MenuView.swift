@@ -1,0 +1,218 @@
+import BridgeKit
+import SwiftUI
+
+struct MenuBarLabel: View {
+    let snapshot: BridgeSnapshot
+
+    var body: some View {
+        if let battery = snapshot.battery {
+            Image(systemName: "smartphone")
+            Text(verbatim: "\(battery.level)%")
+        } else {
+            Image(systemName: "smartphone")
+                .opacity(snapshot.connection == .connected ? 1 : 0.5)
+                .accessibilityLabel(AppName.current)
+        }
+    }
+}
+
+struct MenuView: View {
+    let model: BridgeModel
+    @State private var confirmingUnpair = false
+
+    private var snapshot: BridgeSnapshot { model.snapshot }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let problem = snapshot.problem {
+                ProblemView(problem: problem)
+            }
+            switch snapshot.connection {
+            case .starting:
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity)
+            case .notPaired:
+                if let offer = snapshot.offer {
+                    PairingCodeView(offer: offer, cancel: model.cancelPairing)
+                } else {
+                    NotPairedView(pair: model.pair)
+                }
+            case .offline, .connected:
+                PhoneView(snapshot: snapshot, ring: model.ring, stop: model.stopRinging)
+            }
+            Divider()
+            footer
+        }
+        .padding(16)
+        .frame(width: 280)
+        .onChange(of: snapshot.connection) { confirmingUnpair = false }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            model.menuOpened()
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        if confirmingUnpair {
+            Text("Unpair \(snapshot.phoneName ?? "")? You will have to scan a new code to connect again.")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel") { confirmingUnpair = false }
+                Button("Unpair", role: .destructive) {
+                    confirmingUnpair = false
+                    model.unpair()
+                }
+            }
+        } else {
+            HStack {
+                if snapshot.phoneName != nil {
+                    Button("Unpair…") { confirmingUnpair = true }
+                }
+                Spacer()
+                Button("Quit \(AppName.current)") { NSApplication.shared.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .font(.callout)
+        }
+    }
+}
+
+private struct NotPairedView: View {
+    let pair: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("No phone paired").font(.headline)
+            Text("Open the app on your Android phone and scan the code that appears here.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Button(action: pair) {
+            Text("Show pairing code").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+    }
+}
+
+private struct PhoneView: View {
+    let snapshot: BridgeSnapshot
+    let ring: () -> Void
+    let stop: () -> Void
+
+    private var connected: Bool { snapshot.connection == .connected }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: snapshot.phoneName ?? "").font(.headline).lineLimit(1)
+                Text(connected ? "Connected" : "Not connected")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let battery = snapshot.battery {
+                BatteryView(battery: battery)
+            }
+        }
+        if connected {
+            VStack(alignment: .leading, spacing: 6) {
+                ringButton
+                if snapshot.ring == .noAnswer {
+                    Text("The phone did not answer. Try again.")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+            }
+        } else {
+            Text("It connects by itself when both devices are on the same Wi-Fi network.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var ringButton: some View {
+        switch snapshot.ring {
+        case .ringing:
+            Button(action: stop) {
+                Label("Stop ringing", systemImage: "stop.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .controlSize(.large)
+        case .idle, .requested, .noAnswer:
+            Button(action: ring) {
+                Label("Ring phone", systemImage: "bell.and.waves.left.and.right").frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
+            .disabled(snapshot.ring == .requested)
+        }
+    }
+}
+
+private struct BatteryView: View {
+    let battery: BridgeSnapshot.Battery
+
+    private var symbol: String {
+        if battery.charging { return "battery.100percent.bolt" }
+        return switch battery.level {
+        case ..<13: "battery.0percent"
+        case ..<38: "battery.25percent"
+        case ..<63: "battery.50percent"
+        case ..<88: "battery.75percent"
+        default: "battery.100percent"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: "\(battery.level)%").monospacedDigit()
+            Image(systemName: symbol)
+                .foregroundStyle(battery.charging ? .green : battery.level <= 15 ? .red : .primary)
+        }
+        .font(.title3)
+        .accessibilityElement()
+        .accessibilityLabel(battery.charging ? "Battery, charging" : "Battery")
+        .accessibilityValue(Text(verbatim: "\(battery.level)%"))
+    }
+}
+
+private struct ProblemView: View {
+    let problem: BridgeSnapshot.Problem
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message)
+                if let detail {
+                    Text(verbatim: detail).foregroundStyle(.secondary)
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+    }
+
+    private var message: LocalizedStringKey {
+        switch problem {
+        case .localNetworkDenied:
+            "Allow access to the local network in System Settings → Privacy & Security → Local Network."
+        case .cannotListen: "This Mac cannot accept connections."
+        case .cannotReadStore: "The pairing data is damaged."
+        case .cannotSave: "The pairing could not be saved."
+        }
+    }
+
+    private var detail: String? {
+        switch problem {
+        case .localNetworkDenied: nil
+        case .cannotListen(let reason), .cannotReadStore(let reason), .cannotSave(let reason): reason
+        }
+    }
+}
