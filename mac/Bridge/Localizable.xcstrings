@@ -102,6 +102,16 @@
         }
       }
     },
+    "Open at login" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
     "Pairing code" : {
       "localizations" : {
         "es" : {

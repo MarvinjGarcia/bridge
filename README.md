@@ -11,6 +11,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Pair once with a QR code
 - [x] See the phone's battery level in the Mac menu bar
 - [x] Ring the phone from the Mac, even when it is on silent
+- [x] Open by itself when you log in to the Mac, with a switch in the menu to turn it off
 - [ ] Send files in both directions without accepting each transfer
 - [ ] Share the clipboard in both directions
 - [ ] See and control the music playing on the phone

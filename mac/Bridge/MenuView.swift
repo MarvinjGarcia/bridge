@@ -18,6 +18,7 @@ struct MenuBarLabel: View {
 
 struct MenuView: View {
     let model: BridgeModel
+    let loginItem: LoginItem
     @State private var confirmingUnpair = false
 
     private var snapshot: BridgeSnapshot { model.snapshot }
@@ -47,6 +48,7 @@ struct MenuView: View {
         .onChange(of: snapshot.connection) { confirmingUnpair = false }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             model.menuOpened()
+            loginItem.refresh()
         }
     }
 
@@ -64,6 +66,8 @@ struct MenuView: View {
                 }
             }
         } else {
+            Toggle("Open at login", isOn: Binding { loginItem.isOn } set: { loginItem.set($0) })
+                .font(.callout)
             HStack {
                 if snapshot.phoneName != nil {
                     Button("Unpair…") { confirmingUnpair = true }
