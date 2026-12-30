@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
-import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
 import kotlinx.coroutines.CoroutineScope
@@ -24,11 +23,17 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
-/** Appears in the share menu of Android. It has no screen: it passes the files on and leaves. */
+/** Appears in the share menu of Android and when selecting a text. It has no screen: it passes on what it gets and leaves. */
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) SendService.start(this, sharedFiles())
+        if (savedInstanceState == null) {
+            val files = sharedFiles()
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+            if (files.isEmpty() && !text.isNullOrEmpty()) bridge.clips.send(text.toString())
+            else SendService.start(this, files)
+            MacShortcut.used(this)
+        }
         finish()
     }
 
@@ -92,13 +97,8 @@ class SendService : Service() {
         fun start(context: Context, shared: List<Uri>) {
             // An app could pass a path to our own private files. A provider checks who asks.
             val files = shared.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
-            val mac = context.bridge.state.value.mac
-            if (mac == null) {
-                context.toast(context.getString(R.string.send_not_paired))
-                context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return
-            }
-            if (files.isEmpty()) return context.toast(context.getString(R.string.send_only_files))
+            val mac = context.requireMac() ?: return
+            if (files.isEmpty()) return context.toast(R.string.cannot_send_this)
 
             val clip = ClipData.newRawUri(null, files.first())
             files.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
@@ -107,13 +107,11 @@ class SendService : Service() {
                 .apply { clipData = clip }
             try {
                 context.startForegroundService(intent)
-                context.toast(context.getString(R.string.sending_to, mac.name))
+                context.toast(R.string.sending_to, mac.name)
             } catch (e: SecurityException) {
                 Log.w(BridgeController.TAG, "The other app did not give permission to read", e)
-                context.toast(context.getString(R.string.failed_cannot_read))
+                context.toast(R.string.failed_cannot_read)
             }
         }
-
-        private fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
     }
 }

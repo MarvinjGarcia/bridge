@@ -113,6 +113,26 @@ class RealMacTest {
     }
 
     @Test
+    fun `texts go from one clipboard to the other`() = withSession { _, session ->
+        session.send(Message.Clip("hola ñ 👋🏽"))
+        assertEquals(Message.Copied, session.receive())
+        waitFor("clip sensitive=false hola ñ 👋🏽")
+        session.send(Message.Clip("clave", sensitive = true))
+        assertEquals(Message.Copied, session.receive())
+        waitFor("clip sensitive=true clave")
+
+        // The longest one, with characters that JSON makes longer.
+        val longest = "\"".repeat(262_144)
+        session.send(Message.Clip(longest))
+        assertEquals(Message.Copied, session.receive())
+
+        tell("copy adiós 👋🏽 / \"x\"")
+        assertEquals(Message.Clip("adiós 👋🏽 / \"x\""), session.receive())
+        tell("copy $longest")
+        assertEquals(Message.Clip(longest), session.receive())
+    }
+
+    @Test
     fun `a file that cannot be read or saved is not a network problem`() = withSession { code, session ->
         val broken = OutgoingFile("a.txt", 1) { throw SecurityException("no permission") }
         val reading = assertThrows(TransferException::class.java) {

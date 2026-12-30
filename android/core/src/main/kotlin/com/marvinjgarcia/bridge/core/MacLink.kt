@@ -32,6 +32,8 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
 
     fun send(message: Message) {
         val body = message.toJson().toByteArray()
+        // The Mac would hang up.
+        if (body.size > MAX_LENGTH) throw IOException("Message of ${body.size} bytes")
         val frame = ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array()
         synchronized(output) {
             output.write(frame)
@@ -166,7 +168,8 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
     }
 
     companion object {
-        private const val MAX_LENGTH = 65_536
+        /** Enough for the longest text, even if JSON needs more than one byte for some characters. */
+        private const val MAX_LENGTH = 1_048_576
         private const val CONNECT_TIMEOUT_MS = 3_000
         private const val ANSWER_TIMEOUT_MS = 10_000
         private const val SILENCE_LIMIT_MS = 240_000

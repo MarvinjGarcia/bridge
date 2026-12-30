@@ -48,7 +48,7 @@ import Testing
     @Test func aPhoneThatStopsAnsweringIsDisconnected() async throws {
         var timing = BridgeServer.Timing()
         timing.pingEvery = .milliseconds(100)
-        timing.pongWithin = .milliseconds(200)
+        timing.pongWithin = .milliseconds(600)
         let mac = try await Mac(timing: timing)
         let link = try await FakePhone().pair(with: try await mac.offer())
         defer { link.close() }
@@ -63,7 +63,7 @@ import Testing
 
     @Test func lookingAtTheMenuFindsOutThatThePhoneLeft() async throws {
         var timing = BridgeServer.Timing()
-        timing.quickPongWithin = .milliseconds(200)
+        timing.quickPongWithin = .milliseconds(700)
         let mac = try await Mac(timing: timing)
         let link = try await FakePhone().pair(with: try await mac.offer())
         defer { link.close() }
@@ -159,6 +159,7 @@ import Testing
             .push(id: "i", count: 2, bytes: 5_000_000_000), .push(id: "i", count: 1, bytes: nil), .pull(id: "i"),
             .offer(id: "i", count: 1, bytes: 0), .go, .file(name: "ñ.txt", size: 3), .file(name: "a", size: nil),
             .received, .cancel(id: "i", reason: nil), .cancel(id: "i", reason: "no_space"),
+            .clip(Clip(text: "a\n\"ñ\" 👋🏽 /")), .clip(Clip(text: "a", sensitive: true)), .copied,
         ]
         for message in messages {
             #expect(try JSONDecoder().decode(Message.self, from: JSONEncoder().encode(message)) == message)

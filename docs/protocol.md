@@ -19,7 +19,7 @@ TLS 1.3 over TCP, with a certificate on both sides and without session resumptio
 - The phone accepts only the certificate whose fingerprint it read from the QR code.
 - The Mac accepts any certificate during the TLS handshake, which proves that the phone owns its key, and then decides with the first message.
 
-Each message is a 4-byte big-endian length followed by that many bytes of UTF-8 JSON. The limit is 65,536 bytes, or 4,096 until the phone is authenticated. A longer message closes the connection.
+Each message is a 4-byte big-endian length followed by that many bytes of UTF-8 JSON. The limit is 1,048,576 bytes, or 4,096 until the phone is authenticated. A longer message closes the connection.
 
 ## Pairing
 
@@ -54,6 +54,8 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 | `ping` | Mac → phone | |
 | `pong` | phone → Mac | |
 | `unpair` | both | |
+| `clip` | both | `text`, `sensitive` (optional) |
+| `copied` | Mac → phone | |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
 | `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version`, `no_space`, `gone`, `refused` |
@@ -61,6 +63,12 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 The phone sends `battery` and `ring_state` right after `hello`, and again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
+
+## Clipboard
+
+`clip` carries a text for the clipboard of the other device, 262,144 bytes of UTF-8 at most. A longer one is ignored. `sensitive` is true for a password or something like it, so that the other side does not show it nor keep it in a history.
+
+The Mac answers `copied` when the text is already in its clipboard, so that the phone can tell the user. The phone does not answer.
 
 ## Files
 

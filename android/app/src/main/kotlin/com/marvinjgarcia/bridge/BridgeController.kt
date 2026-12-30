@@ -12,14 +12,18 @@ import com.marvinjgarcia.bridge.core.RefusedException
 import java.io.IOException
 import java.security.GeneralSecurityException
 import javax.net.SocketFactory
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class BridgeState(
     val mac: PairedMac? = null,
@@ -38,6 +42,7 @@ class BridgeController(private val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val ringer = Ringer(context, scope)
     val files = FileTransfers(context, this)
+    val clips = Clips(context, this)
 
     private val store = MacStore(context)
     private val finder = MacFinder(context)
@@ -105,6 +110,14 @@ class BridgeController(private val context: Context) {
         }
     }
 
+    /** Usually it is already connected. If not, it tries now instead of waiting for its turn. */
+    suspend fun reachMac(): Route? {
+        route.value?.let { return it }
+        BridgeService.start(context)
+        Wakeups.retryNow(context)
+        return withTimeoutOrNull(CONNECT_LIMIT) { route.filterNotNull().first() }
+    }
+
     /** Sends a message if there is a session. It blocks. */
     fun tell(message: Message) {
         try {
@@ -145,5 +158,6 @@ class BridgeController(private val context: Context) {
 
     companion object {
         const val TAG = "Bridge"
+        private val CONNECT_LIMIT = 15.seconds
     }
 }

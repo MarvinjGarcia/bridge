@@ -132,6 +132,16 @@
         }
       }
     },
+    "macOS does not let the app read what you copy. Allow it in System Settings → Privacy & Security." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no deja que la app lea lo que copias. Permítelo en Ajustes del Sistema → Privacidad y seguridad."
+          }
+        }
+      }
+    },
     "No phone paired" : {
       "localizations" : {
         "es" : {
@@ -148,6 +158,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "Only text. What a password manager copies is not sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo texto. Lo que copia un gestor de contraseñas no se envía."
           }
         }
       }
@@ -178,6 +198,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Código de emparejamiento"
+          }
+        }
+      }
+    },
+    "Paste on the phone what I copy here" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar en el teléfono lo que copio aquí"
           }
         }
       }

@@ -24,12 +24,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** One or more files on their way to or from the Mac. */
 data class Transfer(
@@ -121,7 +118,7 @@ class FileTransfers(private val context: Context, private val controller: Bridge
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bridge:files")
         lock.acquire(WAKE_LIMIT_MS)
         try {
-            val route = findMac() ?: return finish(id, Transfer.State.UNREACHABLE)
+            val route = controller.reachMac() ?: return finish(id, Transfer.State.UNREACHABLE)
             MacLink.open(route.mac.endpoint, route.mac.fingerprint, PhoneIdentityStore.get(), route.sockets).use { link ->
                 links[id] = link
                 if (transfers.value.none { it.id == id && it.active }) return
@@ -147,14 +144,6 @@ class FileTransfers(private val context: Context, private val controller: Bridge
             links.remove(id)
             if (lock.isHeld) lock.release()
         }
-    }
-
-    /** Usually it is already connected. If not, it tries now instead of waiting for its turn. */
-    private suspend fun findMac(): Route? {
-        controller.route.value?.let { return it }
-        BridgeService.start(context)
-        Wakeups.retryNow(context)
-        return withTimeoutOrNull(CONNECT_LIMIT) { controller.route.filterNotNull().first() }
     }
 
     /** Runs the work, publishes how it goes and closes the connection if it stops moving. */
@@ -227,7 +216,6 @@ class FileTransfers(private val context: Context, private val controller: Bridge
     private companion object {
         const val COUNT_LIMIT = 10_000
         const val WAKE_LIMIT_MS = 3_600_000L
-        val CONNECT_LIMIT = 15.seconds
         val STALL_LIMIT = 30.seconds
     }
 }

@@ -6,7 +6,7 @@ import Foundation
 //     swift run bridge-dev <folder> [port]
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
-// quit. What arrives is saved in <folder>/downloads.
+// copy <text>, secret <text>, quit. What arrives is saved in <folder>/downloads.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -19,7 +19,8 @@ let server = BridgeServer(
     name: "bridge-dev",
     store: BridgeStore(folder: URL(filePath: folder)),
     downloads: URL(filePath: folder).appending(path: "downloads"),
-    port: port
+    port: port,
+    copy: { print("clip sensitive=\($0.sensitive) \($0.text)") }
 )
 
 // Reading a command blocks the main thread, so the changes are printed from another one.
@@ -53,6 +54,9 @@ while let command = readLine() {
     case let send where send.hasPrefix("send "):
         let files = send.dropFirst(5).split(separator: "|").map { URL(filePath: String($0)) }
         Task.detached { await server.send(files) }
+    case let copy where copy.hasPrefix("copy "): await server.share(Clip(text: String(copy.dropFirst(5))))
+    case let copy where copy.hasPrefix("secret "):
+        await server.share(Clip(text: String(copy.dropFirst(7)), sensitive: true))
     default: print("unknown command: \(command)")
     }
 }

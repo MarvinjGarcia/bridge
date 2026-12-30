@@ -14,6 +14,7 @@ class MessageTest {
             Message.Error("c"), Message.Push("i", 2, 5_000_000_000), Message.Push("i", 1), Message.Pull("i"),
             Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.Received,
             Message.Cancel("i"), Message.Cancel("i", "no_space"),
+            Message.Clip("a\n\"ñ\" 👋🏽 /"), Message.Clip("a", sensitive = true), Message.Copied,
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())

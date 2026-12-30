@@ -50,6 +50,7 @@ public actor BridgeServer {
     let timing: Timing
     let inbox: Inbox
     private let publish: AsyncStream<BridgeSnapshot>.Continuation
+    private let copy: @Sendable (Clip) async -> Void
     private let queue = DispatchQueue(label: "bridge.network")
 
     var snapshot = BridgeSnapshot() {
@@ -70,17 +71,20 @@ public actor BridgeServer {
     private var strangers = 0
     private let strangerLimit = 8
 
+    /// `copy` puts in the clipboard of this Mac what comes from the phone.
     public init(
         name: String,
         store: BridgeStore,
         downloads: URL,
         port: UInt16 = preferredPort,
-        timing: Timing = Timing()
+        timing: Timing = Timing(),
+        copy: @escaping @Sendable (Clip) async -> Void
     ) {
         self.name = name
         self.store = store
         inbox = Inbox(folder: downloads, drafts: store.folder.appending(path: "incoming"))
         self.timing = timing
+        self.copy = copy
         self.port = NWEndpoint.Port(rawValue: port) ?? .any
         (snapshots, publish) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
@@ -151,6 +155,12 @@ public actor BridgeServer {
 
     public func stopRinging() async {
         try? await session?.link.send(.stopRing)
+    }
+
+    /// Puts a text in the clipboard of the phone, if it is connected.
+    public func share(_ clip: Clip) async {
+        guard clip.fits else { return }
+        try? await session?.link.send(.clip(clip))
     }
 
     /// Forgets the phone. If it is not connected now, it will find out the next time it tries.
@@ -307,7 +317,7 @@ public actor BridgeServer {
                 let message = try await link.receive()
                 guard self.session?.id == session.id else { return }
                 self.session?.lastHeard = .now
-                handle(message)
+                await handle(message, from: link)
             }
         } catch {
             // The phone left or said something unreadable. Either way this session is over.
@@ -317,7 +327,7 @@ public actor BridgeServer {
         show(.offline)
     }
 
-    private func handle(_ message: Message) {
+    private func handle(_ message: Message, from link: Link) async {
         switch message {
         case .battery(let level, let charging):
             snapshot.battery = .init(level: min(max(level, 0), 100), charging: charging)
@@ -329,6 +339,9 @@ public actor BridgeServer {
             link?.close()
         case .cancel(let id, let reason):
             transferEnded(id, reason: reason)
+        case .clip(let clip) where clip.fits:
+            await copy(clip)
+            try? await link.send(.copied)
         default:
             break
         }

@@ -11,7 +11,8 @@ enum LinkError: Error, Equatable {
 /// An encrypted connection that carries whole messages, and pieces of files.
 struct Link: Sendable {
     static let unverifiedLimit = 4_096
-    static let limit = 65_536
+    /// Enough for the longest text, even if JSON needs more than one byte for some characters.
+    static let limit = 1_048_576
     /// The size of the pieces to send, and the largest one to accept.
     static let chunk = 131_072
     static let chunkLimit = 1_048_576
@@ -67,7 +68,10 @@ struct Link: Sendable {
     }
 
     func send(_ message: Message) async throws {
-        try await write(try JSONEncoder().encode(message))
+        let body = try JSONEncoder().encode(message)
+        // The other side would hang up.
+        guard body.count <= Self.limit else { throw LinkError.messageTooLong }
+        try await write(body)
     }
 
     /// A piece of a file. An empty one is the end of the file.

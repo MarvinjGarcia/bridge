@@ -13,10 +13,8 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Ring the phone from the Mac, even when it is on silent
 - [x] Open by itself when you log in to the Mac, with a switch in the menu to turn it off
 - [x] Send files in both directions without accepting each transfer
-- [ ] Share the clipboard in both directions
+- [x] Copy text on one device and paste it on the other
 - [ ] See and control the music playing on the phone
-
-Android does not let apps read the clipboard in the background, so sending copied text from the phone to the Mac will take one tap.
 
 ## Try it
 
@@ -37,6 +35,13 @@ You need a recent Xcode (this was made with 27.3), and Android Studio or the And
 - **From the Mac:** choose "Send files…" in the menu, or drop them on the icon in the menu bar.
 
 They arrive in the Downloads folder.
+
+## Copy and paste
+
+- **From the Mac:** copy a text and paste it on the phone. A switch in the menu turns it off.
+- **From the phone:** select a text and choose Bridge in the menu that appears (it may be behind the three dots), or share it with your Mac. If you install the APK by hand, use `adb install --force-queryable`; otherwise some apps, such as Google Keep, do not show Bridge in that menu. To send something already copied, use the "Copy to Mac" button in Quick Settings, which the app offers to add.
+
+It takes one tap because Android does not let apps read the clipboard in the background. What a password manager copies on the Mac is not sent.
 
 ## Tests
 
@@ -61,6 +66,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 - Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
 - If the Mac has been asleep for a while, a phone with the screen off can take up to five minutes to connect again. Turning the screen on makes it connect at once.
 - Folders cannot be sent. Compress them first.
+- The clipboard carries only text. Send images as files.
 - In "Total silence" mode Android also mutes alarms, so the phone does not ring.
 
 ## Structure
@@ -75,7 +81,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 
 1. Pairing with a QR code, battery level and ringing the phone (done)
 2. File transfer (done)
-3. Clipboard
+3. Clipboard (done)
 4. Music controls
 
 ## License

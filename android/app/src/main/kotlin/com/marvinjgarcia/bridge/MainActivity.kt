@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -38,7 +37,9 @@ class MainActivity : ComponentActivity() {
             val transfers by controller.files.transfers.collectAsStateWithLifecycle()
 
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
+            var canOfferTile by remember { mutableStateOf(ClipTile.canBeOffered(this)) }
             LifecycleResumeEffect(Unit) {
+                canOfferTile = ClipTile.canBeOffered(this@MainActivity)
                 canNotify = Notifications.canNotify(this@MainActivity)
                 onPauseOrDispose {}
             }
@@ -76,13 +77,19 @@ class MainActivity : ComponentActivity() {
                     },
                     onUnpair = controller::unpair,
                     onSend = { choose.launch(arrayOf("*/*")) },
+                    onSendCopied = controller.clips::sendCopied,
+                    onAddTile = {
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            ClipTile.offer(this) { canOfferTile = ClipTile.canBeOffered(this) }
+                        }
+                    }.takeIf { canOfferTile },
                     onCancel = { controller.files.cancel(it.id) },
                     onDismiss = { controller.files.dismiss(it.id) },
                     onOpen = {
                         try {
                             startActivity(it.viewIntent(this))
                         } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(this, R.string.nothing_opens_it, Toast.LENGTH_SHORT).show()
+                            toast(R.string.nothing_opens_it)
                         }
                     },
                     onStopRinging = controller.ringer::stop,

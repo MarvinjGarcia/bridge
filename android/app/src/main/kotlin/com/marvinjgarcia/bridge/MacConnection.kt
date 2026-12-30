@@ -111,6 +111,8 @@ class MacConnection(private val context: Context, private val controller: Bridge
             Message.StopRing -> controller.ringer.stop()
             Message.Ping -> link.send(Message.Pong)
             is Message.Offer -> controller.scope.launch { controller.files.receive(message) }
+            is Message.Clip -> controller.clips.copy(message)
+            Message.Copied -> controller.clips.copiedByMac()
             is Message.Cancel -> controller.files.endedByMac(message.id, message.reason)
             Message.Unpair -> {
                 controller.forgottenByMac()

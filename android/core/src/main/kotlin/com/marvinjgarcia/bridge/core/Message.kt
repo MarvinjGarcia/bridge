@@ -79,6 +79,26 @@ sealed interface Message {
     @SerialName("cancel")
     data class Cancel(val id: String, val reason: String? = null) : Message
 
+    /** A text for the clipboard. `sensitive` is for passwords, which should not be shown nor kept. */
+    @Serializable
+    @SerialName("clip")
+    data class Clip(val text: String, val sensitive: Boolean = false) : Message {
+        val fits get() = text.isNotEmpty() && text.toByteArray().size <= LIMIT
+
+        /** What the user copies must not end up in a log. */
+        override fun toString() = "Clip(${text.length} characters)"
+
+        companion object {
+            /** In bytes. Android cannot put much more in its clipboard. */
+            const val LIMIT = 262_144
+        }
+    }
+
+    /** The text is already in the clipboard. */
+    @Serializable
+    @SerialName("copied")
+    data object Copied : Message
+
     @Serializable
     @SerialName("error")
     data class Error(val code: String) : Message

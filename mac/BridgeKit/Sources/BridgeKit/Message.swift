@@ -19,6 +19,8 @@ public enum Message: Equatable, Sendable {
     case file(name: String, size: Int64?)
     case received
     case cancel(id: String, reason: String?)
+    case clip(Clip)
+    case copied
     case error(code: String)
     /// A type this version does not know. It must be ignored.
     case unknown(type: String)
@@ -39,6 +41,8 @@ extension Message: Codable {
         var bytes: Int64?
         var size: Int64?
         var reason: String?
+        var text: String?
+        var sensitive: Bool?
     }
 
     public init(from decoder: Decoder) throws {
@@ -78,6 +82,9 @@ extension Message: Codable {
         case "file": self = .file(name: try required(wire.name, "name"), size: wire.size)
         case "received": self = .received
         case "cancel": self = .cancel(id: try required(wire.id, "id"), reason: wire.reason)
+        case "clip":
+            self = .clip(Clip(text: try required(wire.text, "text"), sensitive: wire.sensitive ?? false))
+        case "copied": self = .copied
         case "error": self = .error(code: try required(wire.code, "code"))
         default: self = .unknown(type: wire.type)
         }
@@ -132,6 +139,11 @@ extension Message: Codable {
             wire.type = "cancel"
             wire.id = id
             wire.reason = reason
+        case .clip(let clip):
+            wire.type = "clip"
+            wire.text = clip.text
+            wire.sensitive = clip.sensitive ? true : nil
+        case .copied: wire.type = "copied"
         case .error(let code):
             wire.type = "error"
             wire.code = code

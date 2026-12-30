@@ -48,12 +48,17 @@ final class Mac: Sendable {
     let server: BridgeServer
     let folder: URL
     private let watcher: Watcher
+    /// What came from the phone.
+    let clips: AsyncStream<Clip>
 
     init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
         let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
         self.folder = folder
+        let (clips, publish) = AsyncStream.makeStream(of: Clip.self)
+        self.clips = clips
         server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder),
-                              downloads: folder.appending(path: "downloads"), port: 0, timing: timing)
+                              downloads: folder.appending(path: "downloads"), port: 0, timing: timing,
+                              copy: { publish.yield($0) })
         watcher = Watcher()
         let (server, watcher) = (server, watcher)
         Task { for await snapshot in server.snapshots { await watcher.update(snapshot) } }

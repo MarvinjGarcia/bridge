@@ -34,6 +34,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Without this, apps that do not declare which others they look for, such as Google Keep, leave
+    // Bridge out of the menu of a selected text. See docs/decisions.md.
+    installation {
+        installOptions += "--force-queryable"
+    }
+
     buildFeatures { compose = true }
 
     lint { disable += "OldTargetApi" }

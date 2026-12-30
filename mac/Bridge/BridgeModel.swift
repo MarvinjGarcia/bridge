@@ -7,24 +7,35 @@ import Observation
 @Observable
 final class BridgeModel {
     private(set) var snapshot: BridgeSnapshot
-    @ObservationIgnored private let server: BridgeServer?
+    @ObservationIgnored private var server: BridgeServer?
     @ObservationIgnored private var notifier: Notifier?
     @ObservationIgnored private var menuBarDrop: MenuBarDrop?
+    @ObservationIgnored private var clipboard: Clipboard?
 
-    /// Without a server it shows a fixed state, for previews.
-    init(snapshot: BridgeSnapshot = .init(), server: BridgeServer? = nil) {
+    /// Whether what is copied on this Mac goes to the phone.
+    var sharesClipboard = UserDefaults.standard.object(forKey: "sharesClipboard") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(sharesClipboard, forKey: "sharesClipboard")
+            watchClipboard()
+        }
+    }
+    private(set) var canReadClipboard = true
+
+    /// Until it has a server it shows a fixed state, which is enough for previews.
+    init(snapshot: BridgeSnapshot = .init()) {
         self.snapshot = snapshot
-        self.server = server
     }
 
     static func live() -> BridgeModel {
         let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier ?? "bridge")
+        let model = BridgeModel()
         let server = BridgeServer(
             name: Host.current().localizedName ?? ProcessInfo.processInfo.hostName,
             store: BridgeStore(folder: folder),
-            downloads: .downloadsDirectory
+            downloads: .downloadsDirectory,
+            copy: { [weak model] in await model?.clipboard?.write($0) }
         )
-        let model = BridgeModel(server: server)
+        model.server = server
         Task { [weak model] in
             for await snapshot in server.snapshots { model?.show(snapshot) }
         }
@@ -33,6 +44,7 @@ final class BridgeModel {
             canDrop: { [weak model] in model?.snapshot.connection == .connected },
             drop: { [weak model] in model?.send($0) }
         )
+        model.clipboard = Clipboard { [weak model] clip in model?.perform { await $0.share(clip) } }
         Task { await server.start() }
         Task {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
@@ -45,7 +57,12 @@ final class BridgeModel {
         let old = snapshot
         snapshot = new
         menuBarDrop?.attach()
+        if new.connection != old.connection { watchClipboard() }
         notifier?.transfersChanged(from: old.transfers, to: new.transfers, phone: new.phoneName ?? "Android")
+    }
+
+    private func watchClipboard() {
+        clipboard?.watch(sharesClipboard && snapshot.connection == .connected)
     }
 
     func chooseFiles() {
@@ -60,7 +77,10 @@ final class BridgeModel {
     }
 
     /// Someone is looking, so what the menu says must be true.
-    func menuOpened() { perform { await $0.checkConnection(quickly: true) } }
+    func menuOpened() {
+        canReadClipboard = clipboard?.isReadable ?? true
+        perform { await $0.checkConnection(quickly: true) }
+    }
     func pair() { perform { await $0.offerPairing() } }
     func cancelPairing() { perform { await $0.cancelPairing() } }
     func ring() { perform { await $0.ring() } }

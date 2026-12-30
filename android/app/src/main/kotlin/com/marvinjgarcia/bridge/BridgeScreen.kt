@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +52,9 @@ fun BridgeScreen(
     onScan: () -> Unit,
     onUnpair: () -> Unit,
     onSend: () -> Unit,
+    onSendCopied: () -> Unit,
+    /** Null when there is nothing to add. */
+    onAddTile: (() -> Unit)?,
     onCancel: (Transfer) -> Unit,
     onDismiss: (Transfer) -> Unit,
     onOpen: (Transfer) -> Unit,
@@ -77,7 +81,11 @@ fun BridgeScreen(
                         Button(onSend, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                             Text(stringResource(R.string.send_files))
                         }
+                        FilledTonalButton(onSendCopied, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            Text(stringResource(R.string.send_copied))
+                        }
                         transfers.forEach { TransferCard(it, onCancel, onDismiss, onOpen) }
+                        onAddTile?.let { TileCard(it) }
                     }
                 }
             }
@@ -163,6 +171,16 @@ private fun ColumnScope.Paired(
                 }) { Text(stringResource(R.string.unpair), color = MaterialTheme.colorScheme.error) }
             },
         )
+    }
+}
+
+@Composable
+private fun TileCard(onAdd: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
+            Text(stringResource(R.string.tile_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onAdd, Modifier.align(Alignment.End)) { Text(stringResource(R.string.tile_add)) }
+        }
     }
 }
 

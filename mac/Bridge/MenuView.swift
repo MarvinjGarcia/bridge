@@ -52,6 +52,9 @@ struct MenuView: View {
                     reveal: { Finder.reveal(transfer.saved) }
                 )
             }
+            if snapshot.phoneName != nil {
+                ClipboardToggle(isOn: Bindable(model).sharesClipboard, isAllowed: model.canReadClipboard)
+            }
             Divider()
             footer
         }
@@ -92,6 +95,24 @@ struct MenuView: View {
             .foregroundStyle(.secondary)
             .font(.callout)
         }
+    }
+}
+
+private struct ClipboardToggle: View {
+    @Binding var isOn: Bool
+    let isAllowed: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Paste on the phone what I copy here", isOn: $isOn)
+                .help("Only text. What a password manager copies is not sent.")
+            if isOn && !isAllowed {
+                Text("macOS does not let the app read what you copy. Allow it in System Settings → Privacy & Security.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.callout)
     }
 }
 

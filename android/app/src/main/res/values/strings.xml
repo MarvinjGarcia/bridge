@@ -8,7 +8,7 @@
     <string name="connected">Connected</string>
     <string name="searching">Looking for your Mac…</string>
     <string name="searching_help">It connects by itself when both are on the same Wi-Fi network and the app is open on the Mac.</string>
-    <string name="shares">Your Mac can see the battery level, make this phone ring and send it files.</string>
+    <string name="shares">Your Mac can see the battery level, make this phone ring and send it files. What you copy on it can be pasted here.</string>
     <string name="unpair">Unpair</string>
     <string name="unpair_title">Unpair %1$s?</string>
     <string name="unpair_text">You will have to scan a new code to connect again.</string>
@@ -25,7 +25,14 @@
     <string name="sending_to">Sending to %1$s…</string>
     <string name="preparing">Preparing files…</string>
     <string name="send_not_paired">First connect this phone to your Mac.</string>
-    <string name="send_only_files">For now only files can be sent.</string>
+    <string name="cannot_send_this">Only files and text can be sent.</string>
+    <string name="send_copied">Send what I copied</string>
+    <string name="copy_to_mac">Copy to Mac</string>
+    <string name="copied_on_mac">Copied on your Mac</string>
+    <string name="nothing_copied">There is no copied text.</string>
+    <string name="clip_too_long">The text is too long. Send it as a file.</string>
+    <string name="tile_help">To send what you copy from any app, add the “Copy to Mac” button to Quick Settings.</string>
+    <string name="tile_add">Add button</string>
     <string name="nothing_opens_it">No app can open this file.</string>
     <plurals name="files">
         <item quantity="one">%1$d file</item>
