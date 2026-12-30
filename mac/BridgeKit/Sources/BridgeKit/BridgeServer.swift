@@ -313,9 +313,11 @@ public actor BridgeServer {
 
         do {
             try await link.send(.hello(version: Self.protocolVersion, name: name))
-            while self.session?.id == session.id {
+            while true {
                 let message = try await link.receive()
-                guard self.session?.id == session.id else { return }
+                // Whoever replaces or forgets a session closes its connection after saying goodbye.
+                // Leaving before that would close it in the middle of the goodbye.
+                guard self.session?.id == session.id else { continue }
                 self.session?.lastHeard = .now
                 await handle(message, from: link)
             }
