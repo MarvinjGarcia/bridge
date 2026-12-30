@@ -4,17 +4,55 @@
 
 Bridge connects an Android phone to a Mac over the local network, with no account and no server in between.
 
-**Status:** early planning. Nothing works yet.
+**Status:** early development. There are no downloads yet, only the source code.
 
-## Planned features
+## Features
 
-- See the phone's battery level in the Mac menu bar
-- Ring the phone from the Mac, even when it is on silent
-- See and control the music playing on the phone
-- Share the clipboard in both directions
-- Send files in both directions without accepting each transfer
+- [x] Pair once with a QR code
+- [x] See the phone's battery level in the Mac menu bar
+- [x] Ring the phone from the Mac, even when it is on silent
+- [ ] Send files in both directions without accepting each transfer
+- [ ] Share the clipboard in both directions
+- [ ] See and control the music playing on the phone
 
-Android does not let apps read the clipboard in the background, so sending copied text from the phone to the Mac takes one tap.
+Android does not let apps read the clipboard in the background, so sending copied text from the phone to the Mac will take one tap.
+
+## Try it
+
+You need a recent Xcode (this was made with 27.3), and Android Studio or the Android SDK with platform 37.
+
+1. Open `mac/Bridge.xcodeproj` in Xcode and run it. The app appears in the menu bar, not in the Dock.
+2. Turn on USB debugging on the phone, connect it and install the app:
+
+   ```bash
+   cd android && ./gradlew installDebug
+   ```
+
+3. Choose "Show pairing code" on the Mac and scan it with the app on the phone. Both must be on the same Wi-Fi network.
+
+## Tests
+
+```bash
+swift test --package-path mac/BridgeKit
+```
+
+```bash
+cd android && ./gradlew :core:test :app:lintDebug
+```
+
+`bridge-dev` is the Mac side without a window. With it, the Android tests also talk to the real code of the Mac:
+
+```bash
+swift build --package-path mac/BridgeKit && cd android && BRIDGE_DEV="$PWD/../mac/BridgeKit/.build/debug/bridge-dev" ./gradlew :core:test
+```
+
+With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest` checks that the app finds the Mac on the network.
+
+## Known limits
+
+- Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
+- If the Mac has been asleep for a while, a phone with the screen off can take up to five minutes to connect again. Turning the screen on makes it connect at once.
+- In "Total silence" mode Android also mutes alarms, so the phone does not ring.
 
 ## Structure
 
@@ -26,7 +64,7 @@ Android does not let apps read the clipboard in the background, so sending copie
 
 ## Roadmap
 
-1. Pairing with a QR code, battery level and ringing the phone
+1. Pairing with a QR code, battery level and ringing the phone (done)
 2. File transfer
 3. Clipboard
 4. Music controls
