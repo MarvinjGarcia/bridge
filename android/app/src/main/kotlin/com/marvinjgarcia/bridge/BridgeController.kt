@@ -16,8 +16,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -33,6 +36,9 @@ data class BridgeState(
 ) {
     enum class Problem { NOT_A_CODE, NEWER_VERSION, EXPIRED, UNREACHABLE, FORGOTTEN }
 }
+
+/** Which way something crossed from one device to the other. */
+enum class Traffic { TO_MAC, TO_PHONE }
 
 /** How to reach the Mac while the session is open. */
 class Route(val mac: PairedMac, val sockets: SocketFactory)
@@ -54,6 +60,11 @@ class BridgeController(private val context: Context) {
 
     private val _route = MutableStateFlow<Route?>(null)
     val route: StateFlow<Route?> = _route.asStateFlow()
+
+    private val _traffic = MutableSharedFlow<Traffic>(extraBufferCapacity = 16)
+
+    /** Each thing that crosses, so the screen can draw it. Nobody waits for it. */
+    val traffic: SharedFlow<Traffic> = _traffic.asSharedFlow()
 
     /** The open session, if there is one. */
     @Volatile
@@ -128,6 +139,10 @@ class BridgeController(private val context: Context) {
         } catch (e: IOException) {
             Log.w(TAG, "The Mac did not hear $message", e)
         }
+    }
+
+    fun crossed(direction: Traffic) {
+        _traffic.tryEmit(direction)
     }
 
     /** The Mac no longer wants this phone. */

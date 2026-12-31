@@ -1,6 +1,7 @@
 package com.marvinjgarcia.bridge
 
 import android.Manifest
+import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
@@ -12,10 +13,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,24 +22,32 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.marvinjgarcia.bridge.ui.Actions
+import com.marvinjgarcia.bridge.ui.BridgeTheme
+import com.marvinjgarcia.bridge.ui.BridgeUi
+import com.marvinjgarcia.bridge.ui.UiState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The opening of the app begins as the same picture, so the start screen of Android just
+        // leaves. With its own fade the symbol would blink between the two.
+        splashScreen.setOnExitAnimationListener { it.remove() }
         val controller = bridge
+        val version = packageManager.getPackageInfo(packageName, 0)
         setContent {
             val state by controller.state.collectAsStateWithLifecycle()
             val ringing by controller.ringer.ringing.collectAsStateWithLifecycle()
-
             val transfers by controller.files.transfers.collectAsStateWithLifecycle()
             val codes by controller.codes.state.collectAsStateWithLifecycle()
             val music by controller.music.state.collectAsStateWithLifecycle()
+            val playing by controller.music.shown.collectAsStateWithLifecycle()
 
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
-            var canOfferTile by remember { mutableStateOf(ClipTile.canBeOffered(this)) }
+            var tile by remember { mutableStateOf(tileState()) }
             LifecycleResumeEffect(Unit) {
-                canOfferTile = ClipTile.canBeOffered(this@MainActivity)
+                tile = tileState()
                 canNotify = Notifications.canNotify(this@MainActivity)
                 controller.codes.refresh()
                 controller.music.refresh()
@@ -66,16 +71,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val dark = isSystemInDarkTheme()
-            MaterialTheme(if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)) {
-                BridgeScreen(
-                    state = state,
-                    ringing = ringing,
-                    transfers = transfers,
-                    codes = codes,
-                    music = music,
-                    canNotify = canNotify,
-                    onScan = {
+            val actions = remember {
+                Actions(
+                    scan = {
                         scan.launch(
                             ScanOptions()
                                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -84,36 +82,48 @@ class MainActivity : ComponentActivity() {
                                 .setOrientationLocked(false)
                         )
                     },
-                    onUnpair = controller::unpair,
-                    onSend = { choose.launch(arrayOf("*/*")) },
-                    onSendCopied = controller.clips::sendCopied,
-                    onAddTile = {
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            ClipTile.offer(this) { canOfferTile = ClipTile.canBeOffered(this) }
-                        }
-                    }.takeIf { canOfferTile },
-                    onCodes = { on ->
+                    unpair = controller::unpair,
+                    sendFiles = { choose.launch(arrayOf("*/*")) },
+                    sendCopied = controller.clips::sendCopied,
+                    addTile = {
+                        if (Build.VERSION.SDK_INT >= 33) ClipTile.offer(this) { tile = tileState() }
+                    },
+                    setCodes = { on ->
                         if (on) controller.codes.turnOn { link.launch(IntentSenderRequest.Builder(it).build()) }
                         else controller.codes.turnOff()
                     },
-                    onMusic = { on -> if (on) controller.music.turnOn() else controller.music.turnOff() },
-                    onAllowAccess = controller.access::ask,
-                    onCancel = { controller.files.cancel(it.id) },
-                    onDismiss = { controller.files.dismiss(it.id) },
-                    onOpen = {
-                        try {
-                            startActivity(it.viewIntent(this))
-                        } catch (_: ActivityNotFoundException) {
-                            toast(R.string.nothing_opens_it)
-                        }
-                    },
-                    onStopRinging = controller.ringer::stop,
-                    onAllowNotifications = {
+                    setMusic = { on -> if (on) controller.music.turnOn() else controller.music.turnOff() },
+                    allowAccess = controller.access::ask,
+                    allowNotifications = {
                         startActivity(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                         )
                     },
+                    cancel = { controller.files.cancel(it.id) },
+                    dismiss = { controller.files.dismiss(it.id) },
+                    open = { open(it.viewIntent(this)) },
+                    openDownloads = { open(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) },
+                    stopRinging = controller.ringer::stop,
+                )
+            }
+
+            BridgeTheme {
+                BridgeUi(
+                    UiState(
+                        bridge = state,
+                        ringing = ringing,
+                        transfers = transfers,
+                        codes = codes,
+                        music = music,
+                        playing = playing,
+                        canNotify = canNotify,
+                        tile = tile,
+                        versionName = version.versionName.orEmpty(),
+                        versionCode = version.longVersionCode,
+                    ),
+                    actions,
+                    controller.traffic,
                 )
             }
         }
@@ -122,5 +132,17 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         BridgeService.start(this)
+    }
+
+    private fun tileState() = when {
+        ClipTile.isAdded(this) -> UiState.Tile.ADDED
+        Build.VERSION.SDK_INT >= 33 -> UiState.Tile.CAN_ADD
+        else -> UiState.Tile.BY_HAND
+    }
+
+    private fun open(intent: Intent) = try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        toast(R.string.nothing_opens_it)
     }
 }

@@ -1,7 +1,5 @@
 # Bridge
 
-> "Bridge" is a working name. The final name and logo are still to be decided.
-
 Bridge connects an Android phone to a Mac over the local network, with no account and no server in between.
 
 **Status:** early development. There are no downloads yet, only the source code.
@@ -98,6 +96,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 2. File transfer (done)
 3. Clipboard and one-time codes (done)
 4. Music controls (done)
+5. The look of the brand: Android (done), Mac (next)
 
 ## License
 

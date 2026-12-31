@@ -180,7 +180,10 @@ class Codes(private val context: Context, private val controller: BridgeControll
         val code = findCode(text.take(TEXT_LIMIT).toString(), extras.getCharSequence(Notification.EXTRA_TITLE)) ?: return
         if (!isNew("$time $code")) return
         controller.scope.launch {
-            if (controller.reachMac() != null) tell(Message.Code(code))
+            if (controller.reachMac() != null) {
+                tell(Message.Code(code))
+                controller.crossed(Traffic.TO_MAC)
+            }
         }
     }
 

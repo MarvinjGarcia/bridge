@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Bridge" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Bridge" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <!-- The start screen: the symbol in the middle and the signature of the author at the foot. -->
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_symbol</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_signature</item>
+    </style>
 </resources>

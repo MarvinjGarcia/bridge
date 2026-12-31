@@ -1,56 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="not_paired_title">Connect this phone to your Mac</string>
-    <string name="not_paired_text">Open the app on your Mac, show the pairing code and scan it with this phone. Both must be on the same Wi-Fi network.</string>
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="settings">Settings</string>
+    <string name="about">About %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="open">Open</string>
+    <string name="send">Send</string>
+    <string name="add">Add</string>
+    <string name="added">Added</string>
+    <string name="allow">Allow</string>
+    <string name="granted">Granted</string>
+    <string name="not_needed">Not needed</string>
+    <string name="dismiss">Dismiss</string>
+
+    <!-- First screen -->
+    <string name="pair_title">Connect your Mac</string>
+    <string name="pair_step1_title">Open %1$s on your Mac</string>
+    <string name="pair_step1_text">It lives in the menu bar, at the top right.</string>
+    <string name="pair_step2_title">Scan the code it shows</string>
+    <string name="pair_step2_text">With both on the same Wi-Fi network.</string>
+    <string name="pair_footnote">Local connection · No account</string>
     <string name="scan">Scan code</string>
     <string name="scan_prompt">Point at the code on your Mac</string>
     <string name="pairing">Pairing…</string>
+
+    <!-- Home -->
     <string name="connected">Connected</string>
     <string name="searching">Looking for your Mac…</string>
     <string name="searching_help">It connects by itself when both are on the same Wi-Fi network and the app is open on the Mac.</string>
-    <string name="shares">Your Mac can see the battery level, make this phone ring and send it files. What you copy on it can be pasted here.</string>
-    <string name="unpair">Unpair</string>
-    <string name="unpair_title">Unpair %1$s?</string>
-    <string name="unpair_text">You will have to scan a new code to connect again.</string>
-    <string name="cancel">Cancel</string>
-    <string name="ringing_title">Here I am!</string>
-    <string name="ringing_text">Your Mac is looking for this phone</string>
-    <string name="stop">Stop</string>
+    <string name="send_files">Send files</string>
+    <string name="send_copied">Send what I copied</string>
+    <string name="home_transfers">Transfers</string>
+    <string name="home_features">Features</string>
+    <string name="feature_files">Files</string>
+    <string name="feature_clipboard">Clipboard</string>
+    <string name="feature_codes">Codes</string>
+    <string name="feature_music">Music</string>
+    <string name="files_summary">Both ways</string>
+    <string name="clipboard_summary">Copy here, paste there</string>
+    <string name="feature_on">On</string>
+    <string name="feature_off">Off</string>
+    <string name="feature_needs_permission">A permission is missing</string>
+    <string name="feature_linking">Linking…</string>
     <string name="notifications_off">Notifications are off. Without them you cannot stop the sound from the lock screen.</string>
     <string name="notifications_allow">Allow notifications</string>
 
-    <string name="send_files">Send files</string>
-    <string name="open">Open</string>
-    <string name="dismiss">Dismiss</string>
+    <!-- Which way things travel -->
+    <string name="way_both">Both ways</string>
+    <string name="way_to_mac">From this phone to your Mac</string>
+    <string name="way_music">The title goes, the controls come back</string>
+    <string name="way_share_title">From any app</string>
+    <string name="way_share_text">Tap Share and choose your Mac.</string>
+
+    <!-- Files -->
+    <string name="files_lead">Send files of any size straight to your Mac, and receive the ones it sends you.</string>
+    <string name="files_where">Where they arrive</string>
+    <string name="files_on_mac">On your Mac</string>
+    <string name="files_on_mac_text">In the Downloads folder.</string>
+    <string name="files_on_phone">On this phone</string>
+    <string name="files_on_phone_text">In Downloads.</string>
+    <string name="files_other_ways">Other ways to send</string>
+    <string name="files_from_mac_title">From your Mac</string>
+    <string name="files_from_mac_text">Open the %1$s menu and choose “Send files…”.</string>
     <string name="sending_to">Sending to %1$s…</string>
     <string name="preparing">Preparing files…</string>
     <string name="send_not_paired">First connect this phone to your Mac.</string>
     <string name="cannot_send_this">Only files and text can be sent.</string>
-    <string name="send_copied">Send what I copied</string>
-    <string name="copy_to_mac">Copy to Mac</string>
-    <string name="copied_on_mac">Copied on your Mac</string>
-    <string name="nothing_copied">There is no copied text.</string>
-    <string name="clip_too_long">The text is too long. Send it as a file.</string>
-    <string name="tile_help">To send what you copy from any app, add the “Copy to Mac” button to Quick Settings.</string>
-    <string name="tile_add">Add button</string>
-    <string name="codes_title">Codes on your Mac</string>
-    <string name="codes_text">When a code arrives by SMS, WhatsApp or email, you will see it on your Mac. The app looks for codes in your notifications, inside the phone, and sends only the code.</string>
-    <string name="codes_linking">Linking this phone with your Mac. If the Mac asks to use Bluetooth, accept.</string>
-    <string name="codes_not_allowed">The app still needs permission to read notifications.</string>
-    <string name="allow">Allow</string>
-    <string name="music_title">Music on your Mac</string>
-    <string name="music_text">You will see on your Mac what is playing on this phone, and you can pause it or change the song from there.</string>
-    <string name="music_not_allowed">The app still needs permission to read notifications. Android shows what is playing only to apps that have it. For the music the app reads none.</string>
-    <string name="codes_no_answer">Your Mac did not answer. Check whether it is asking to use Bluetooth, and that its app is up to date.</string>
-    <string name="codes_mac_denied">Your Mac does not let the app use Bluetooth. Allow it in System Settings → Privacy &amp; Security → Bluetooth.</string>
-    <string name="codes_mac_off">Bluetooth is off on your Mac. Turn it on and try again.</string>
-    <string name="codes_not_found">Your Mac was not found. Bring it close to the phone and check that Bluetooth and location are on in the phone. They are needed only to link them.</string>
-    <string name="codes_cannot_link">This phone and your Mac cannot be linked over Bluetooth.</string>
     <string name="nothing_opens_it">No app can open this file.</string>
-    <plurals name="files">
-        <item quantity="one">%1$d file</item>
-        <item quantity="other">%1$d files</item>
-    </plurals>
     <string name="transfer_waiting">Connecting…</string>
     <string name="transfer_amount">%1$s of %2$s</string>
     <string name="transfer_saved">Saved in Downloads</string>
@@ -65,16 +82,111 @@
     <string name="failed_cannot_save_here">The file could not be saved in Downloads.</string>
     <string name="failed_cannot_save_mac">The Mac could not save the file.</string>
 
+    <!-- Clipboard -->
+    <string name="clipboard_lead">Copy on one and paste on the other.</string>
+    <string name="clipboard_from_mac">From your Mac to this phone</string>
+    <string name="clipboard_from_mac_title">Automatic</string>
+    <string name="clipboard_from_mac_text">What you copy on your Mac is ready to paste here. You turn it on in the %1$s menu on your Mac.</string>
+    <string name="clipboard_to_mac">From this phone to your Mac</string>
+    <string name="clipboard_way_here_title">From here</string>
+    <string name="clipboard_way_here_text">Sends the last thing you copied.</string>
+    <string name="clipboard_way_select_title">From a selected text</string>
+    <string name="clipboard_way_select_text">Select it, open the ⋮ menu and choose %1$s.</string>
+    <string name="clipboard_way_tile_title">From Quick Settings</string>
+    <string name="clipboard_way_tile_text">Copy, swipe down and tap “Copy to Mac”.</string>
+    <string name="clipboard_way_tile_by_hand">Edit your Quick Settings and add the “Copy to Mac” button.</string>
+    <string name="clipboard_why">Android only lets the app in front read what you copied. That is why you choose when to send it.</string>
+    <string name="copy_to_mac">Copy to Mac</string>
+    <string name="copied_on_mac">Copied on your Mac</string>
+    <string name="nothing_copied">There is no copied text.</string>
+    <string name="clip_too_long">The text is too long. Send it as a file.</string>
+
+    <!-- Codes -->
+    <string name="codes_lead">When a code arrives by SMS, WhatsApp or email, your Mac shows it with a button to copy it.</string>
+    <string name="codes_switch">Show the codes on your Mac</string>
+    <string name="how_it_looks">What it looks like</string>
+    <string name="codes_example_from">Messages · now</string>
+    <string name="codes_example_message">Your verification code is</string>
+    <string name="codes_example_code" translatable="false">482 913</string>
+    <string name="codes_example_shown">Code %1$s</string>
+    <string name="codes_example_copy">Copy</string>
+    <string name="codes_private">The app looks for the code inside the phone. Only the code travels to your Mac, never the rest of the message.</string>
+    <string name="codes_linking">Linking this phone with your Mac. If the Mac asks to use Bluetooth, accept.</string>
+    <string name="codes_not_allowed">The app still needs permission to read notifications.</string>
+    <string name="codes_no_answer">Your Mac did not answer. Check whether it is asking to use Bluetooth, and that its app is up to date.</string>
+    <string name="codes_mac_denied">Your Mac does not let the app use Bluetooth. Allow it in System Settings → Privacy &amp; Security → Bluetooth.</string>
+    <string name="codes_mac_off">Bluetooth is off on your Mac. Turn it on and try again.</string>
+    <string name="codes_not_found">Your Mac was not found. Bring it close to the phone and check that Bluetooth and location are on in the phone. They are needed only to link them.</string>
+    <string name="codes_cannot_link">This phone and your Mac cannot be linked over Bluetooth.</string>
+
+    <!-- Music -->
+    <string name="music_text">You will see on your Mac what is playing on this phone, and you can pause it or change the song from there.</string>
+    <string name="music_switch">Show it on your Mac</string>
+    <string name="music_example_title">Name of the song</string>
+    <string name="music_example_artist">Artist</string>
+    <string name="music_now">What your Mac sees now</string>
+    <string name="music_nothing">Nothing is playing</string>
+    <string name="music_no_mac">Your Mac is not connected</string>
+    <string name="music_untitled">Untitled</string>
+    <string name="music_playing">Playing</string>
+    <string name="music_paused">Paused</string>
+    <string name="music_private">Only the title and the artist travel. The cover does not.</string>
+    <string name="music_not_allowed">The app still needs permission to read notifications. Android shows what is playing only to apps that have it. For the music the app reads none.</string>
+
+    <!-- Settings -->
+    <string name="settings_mac">Your Mac</string>
+    <string name="unpair">Unpair</string>
+    <string name="unpair_title">Unpair %1$s?</string>
+    <string name="unpair_text">You will have to scan a new code to connect again.</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="permission_notify">Notifications</string>
+    <string name="permission_notify_text">To stop the sound from the lock screen and follow your transfers.</string>
+    <string name="permission_read">Read notifications</string>
+    <string name="permission_read_text">Only for the codes and the music, if you turn them on.</string>
+    <string name="settings_shortcuts">Shortcuts</string>
+    <string name="tile_title">“Copy to Mac” button</string>
+    <string name="tile_text">In Quick Settings, to send what you copied from any app.</string>
+
+    <!-- About -->
+    <string name="about_tagline">Your phone and your Mac, connected.</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_data">Your data</string>
+    <string name="about_data_local">Everything travels straight from your phone to your Mac over your Wi-Fi network, encrypted.</string>
+    <string name="about_data_account">No account, no servers, no ads and no tracking.</string>
+    <string name="about_data_codes">From your notifications only the code leaves, and only if you turn the codes on.</string>
+    <string name="about_data_music">From your music, only the title and the artist.</string>
+    <string name="about_made">Made with</string>
+    <string name="about_license_apache">Apache License 2.0</string>
+    <string name="about_open">%1$s is free software, under the MIT License.</string>
+    <string name="about_developed_by">Developed by</string>
+    <string name="about_signature" translatable="false">marvs software</string>
+
+    <!-- Find this phone -->
+    <string name="ringing_title">Here I am!</string>
+    <string name="ringing_text">Your Mac is looking for this phone</string>
+    <string name="stop">Stop</string>
+
+    <!-- Pairing errors -->
     <string name="error_not_a_code">That is not a pairing code.</string>
     <string name="error_newer_version">Your Mac has a newer version. Update this app.</string>
     <string name="error_expired">The code expired or was already used. Show a new one on your Mac.</string>
     <string name="error_unreachable">Could not reach the Mac. Check that both are on the same Wi-Fi network.</string>
     <string name="error_forgotten">Your Mac no longer recognizes this phone. Pair it again.</string>
 
+    <!-- Notifications -->
     <string name="channel_connection">Connection with the Mac</string>
     <string name="channel_ringing">Find this phone</string>
     <string name="channel_progress">Files on their way</string>
     <string name="channel_files">Received files and errors</string>
     <string name="notification_connected">Connected to %1$s</string>
     <string name="notification_searching">Looking for %1$s</string>
+
+    <plurals name="files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="files_on_their_way">
+        <item quantity="one">%1$d on its way</item>
+        <item quantity="other">%1$d on their way</item>
+    </plurals>
 </resources>

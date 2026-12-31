@@ -3,10 +3,9 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- A clipboard with an arrow that leaves it. -->
     <path
-        android:pathData="M15,4 H17 A2,2 0 0 1 19,6 V9 M19,17 V19 A2,2 0 0 1 17,21 H6 A2,2 0 0 1 4,19 V6 A2,2 0 0 1 6,4 H8 M8,3 H15 V6 H8 Z M10,13 H21 M18,10 L21,13 L18,16"
-        android:strokeWidth="2"
+        android:pathData="M15 4.4h2.2A1.8 1.8 0 0 1 19 6.2V9M19 17v2.2a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 19.2v-13a1.8 1.8 0 0 1 1.8-1.8H9 M10.1 2.9h3.8a1.1 1.1 0 0 1 1.1 1.1v0.9a1.1 1.1 0 0 1 -1.1 1.1h-3.8a1.1 1.1 0 0 1 -1.1 -1.1v-0.9a1.1 1.1 0 0 1 1.1 -1.1z M10.5 13h10.7M18.2 10l3 3-3 3"
+        android:strokeWidth="1.7"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo as it is on paper: the Mac in graphite, the phone in green, and the bridge half and half. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.094" android:scaleY="0.094"
+        android:translateX="24.86" android:translateY="35.34">
+        <path android:fillColor="#FF1B1E1C" android:pathData="M 52 332 V 126 C 52 97.83 74.83 75 103 75 H 426 V 109 H 103 C 93.61 109 86 116.61 86 126 V 298 H 258 C 244 306 233 317 219 328 C 216 330 213 332 209 332 Z" />
+        <group>
+            <clip-path android:pathData="M 0 0 H 352 V 400 H 0 Z" />
+            <path android:fillColor="#FF1B1E1C" android:pathData="M 18 346 H 210 C 237 346 253 316 280 300 C 323 274 373 275 414 300 C 442 317 454 346 479 346 H 574 V 382 H 456 C 436 343 397 318 352 318 C 307 318 268 343 248 382 H 18 C 8.059 382 0 373.941 0 364 C 0 354.059 8.059 346 18 346 Z" />
+        </group>
+        <group>
+            <clip-path android:pathData="M 352 0 H 640 V 400 H 352 Z" />
+            <path android:fillColor="#FF24543D" android:pathData="M 18 346 H 210 C 237 346 253 316 280 300 C 323 274 373 275 414 300 C 442 317 454 346 479 346 H 574 V 382 H 456 C 436 343 397 318 352 318 C 307 318 268 343 248 382 H 18 C 8.059 382 0 373.941 0 364 C 0 354.059 8.059 346 18 346 Z" />
+        </group>
+        <path android:fillColor="#FF24543D" android:pathData="M 410 282 V 64 C 410 36.94 431.94 15 459 15 H 571 C 598.06 15 620 36.94 620 64 V 333 C 620 360.06 598.06 382 571 382 H 476 V 346 H 571 C 578.18 346 584 340.18 584 333 V 64 C 584 56.82 578.18 51 571 51 H 459 C 451.82 51 446 56.82 446 64 V 302 Z" />
+    </group>
+</vector>

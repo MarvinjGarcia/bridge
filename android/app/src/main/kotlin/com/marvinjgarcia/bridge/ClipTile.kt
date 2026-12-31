@@ -41,8 +41,10 @@ class ClipTile : TileService() {
     override fun onTileRemoved() = remember(this, false)
 
     companion object {
+        fun isAdded(context: Context) = preferences(context).getBoolean(ADDED, false)
+
         /** Whether it makes sense to offer it. Older versions only let the user add it by hand. */
-        fun canBeOffered(context: Context) = Build.VERSION.SDK_INT >= 33 && !preferences(context).getBoolean(ADDED, false)
+        fun canBeOffered(context: Context) = Build.VERSION.SDK_INT >= 33 && !isAdded(context)
 
         @RequiresApi(33)
         fun offer(context: Context, onAnswer: () -> Unit) = context.getSystemService(StatusBarManager::class.java)

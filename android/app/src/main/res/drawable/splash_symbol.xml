@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The picture for the screen that Android shows while the app starts: a laptop and a phone, apart.
+  It is the first picture of the opening in ui/Opening.kt, which then brings them together into
+  the symbol. Keep the two alike: same size, same distance, same colors.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <group android:scaleX="0.20625" android:scaleY="0.20625" android:translateX="80.0625" android:translateY="103.0594">
+        <group android:translateX="-100">
+            <path android:fillColor="#FF1B1E1C" android:fillType="evenOdd" android:pathData="M 52 332 V 126 C 52 97.83 74.83 75 103 75 H 375 C 403.17 75 426 97.83 426 126 V 332 Z M 86 298 H 392 V 126 C 392 116.61 384.39 109 375 109 H 103 C 93.61 109 86 116.61 86 126 Z" />
+            <path android:fillColor="#FF1B1E1C" android:pathData="M 18 346 H 424 C 433.941 346 442 354.059 442 364 C 442 373.941 433.941 382 424 382 H 18 C 8.059 382 0 373.941 0 364 C 0 354.059 8.059 346 18 346 Z" />
+        </group>
+        <group android:translateX="100">
+            <path android:fillColor="#FF24543D" android:fillType="evenOdd" android:pathData="M 410 64 C 410 36.94 431.94 15 459 15 H 571 C 598.06 15 620 36.94 620 64 V 333 C 620 360.06 598.06 382 571 382 H 459 C 431.94 382 410 360.06 410 333 Z M 446 64 V 333 C 446 340.18 451.82 346 459 346 H 571 C 578.18 346 584 340.18 584 333 V 64 C 584 56.82 578.18 51 571 51 H 459 C 451.82 51 446 56.82 446 64 Z" />
+        </group>
+    </group>
+</vector>

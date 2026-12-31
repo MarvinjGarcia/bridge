@@ -1,57 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="not_paired_title">Conecta este teléfono con tu Mac</string>
-    <string name="not_paired_text">Abre la app en tu Mac, muestra el código y escanéalo con este teléfono. Los dos deben estar en la misma red wifi.</string>
+    <string name="back">Atrás</string>
+    <string name="settings">Ajustes</string>
+    <string name="about">Acerca de %1$s</string>
+    <string name="cancel">Cancelar</string>
+    <string name="open">Abrir</string>
+    <string name="send">Enviar</string>
+    <string name="add">Añadir</string>
+    <string name="added">Añadido</string>
+    <string name="allow">Permitir</string>
+    <string name="granted">Concedido</string>
+    <string name="not_needed">No hace falta</string>
+    <string name="dismiss">Quitar</string>
+
+    <string name="pair_title">Conecta tu Mac</string>
+    <string name="pair_step1_title">Abre %1$s en tu Mac</string>
+    <string name="pair_step1_text">Está en la barra de menú, arriba a la derecha.</string>
+    <string name="pair_step2_title">Escanea el código que muestra</string>
+    <string name="pair_step2_text">Con los dos en la misma red wifi.</string>
+    <string name="pair_footnote">Conexión local · Sin cuenta</string>
     <string name="scan">Escanear código</string>
     <string name="scan_prompt">Apunta al código de tu Mac</string>
     <string name="pairing">Emparejando…</string>
+
     <string name="connected">Conectado</string>
     <string name="searching">Buscando tu Mac…</string>
     <string name="searching_help">Se conecta solo cuando los dos están en la misma red wifi y la app está abierta en la Mac.</string>
-    <string name="shares">Tu Mac puede ver la batería, hacer sonar este teléfono y enviarle archivos. Lo que copias en ella se puede pegar aquí.</string>
-    <string name="unpair">Desemparejar</string>
-    <string name="unpair_title">¿Desemparejar %1$s?</string>
-    <string name="unpair_text">Tendrás que escanear un código nuevo para volver a conectarlos.</string>
-    <string name="cancel">Cancelar</string>
-    <string name="ringing_title">¡Aquí estoy!</string>
-    <string name="ringing_text">Tu Mac está buscando este teléfono</string>
-    <string name="stop">Detener</string>
+    <string name="send_files">Enviar archivos</string>
+    <string name="send_copied">Enviar lo copiado</string>
+    <string name="home_transfers">Envíos</string>
+    <string name="home_features">Funciones</string>
+    <string name="feature_files">Archivos</string>
+    <string name="feature_clipboard">Portapapeles</string>
+    <string name="feature_codes">Códigos</string>
+    <string name="feature_music">Música</string>
+    <string name="files_summary">En ambos sentidos</string>
+    <string name="clipboard_summary">Copia aquí, pega allá</string>
+    <string name="feature_on">Activado</string>
+    <string name="feature_off">Desactivado</string>
+    <string name="feature_needs_permission">Falta un permiso</string>
+    <string name="feature_linking">Vinculando…</string>
     <string name="notifications_off">Las notificaciones están desactivadas. Sin ellas no podrás detener el sonido desde la pantalla de bloqueo.</string>
     <string name="notifications_allow">Permitir notificaciones</string>
 
-    <string name="send_files">Enviar archivos</string>
-    <string name="open">Abrir</string>
-    <string name="dismiss">Quitar</string>
+    <string name="way_both">En ambos sentidos</string>
+    <string name="way_to_mac">De este teléfono a tu Mac</string>
+    <string name="way_music">El título va, los controles vuelven</string>
+    <string name="way_share_title">Desde cualquier app</string>
+    <string name="way_share_text">Toca Compartir y elige tu Mac.</string>
+
+    <string name="files_lead">Envía archivos de cualquier tamaño directo a tu Mac y recibe los que ella te mande.</string>
+    <string name="files_where">Dónde llegan</string>
+    <string name="files_on_mac">En tu Mac</string>
+    <string name="files_on_mac_text">En la carpeta Descargas.</string>
+    <string name="files_on_phone">En este teléfono</string>
+    <string name="files_on_phone_text">En Descargas.</string>
+    <string name="files_other_ways">Otras formas de enviar</string>
+    <string name="files_from_mac_title">Desde tu Mac</string>
+    <string name="files_from_mac_text">Abre el menú de %1$s y elige «Enviar archivos…».</string>
     <string name="sending_to">Enviando a %1$s…</string>
     <string name="preparing">Preparando archivos…</string>
     <string name="send_not_paired">Primero conecta este teléfono con tu Mac.</string>
     <string name="cannot_send_this">Solo se pueden enviar archivos y texto.</string>
-    <string name="send_copied">Enviar lo copiado</string>
-    <string name="copy_to_mac">Copiar a la Mac</string>
-    <string name="copied_on_mac">Copiado en tu Mac</string>
-    <string name="nothing_copied">No hay ningún texto copiado.</string>
-    <string name="clip_too_long">El texto es demasiado largo. Envíalo como archivo.</string>
-    <string name="tile_help">Para enviar lo que copias desde cualquier app, añade el botón «Copiar a la Mac» a los ajustes rápidos.</string>
-    <string name="tile_add">Añadir botón</string>
-    <string name="codes_title">Códigos en tu Mac</string>
-    <string name="codes_text">Cuando llegue un código por SMS, WhatsApp o correo, lo verás en tu Mac. La app busca los códigos en tus notificaciones, dentro del teléfono, y envía solo el código.</string>
-    <string name="codes_linking">Vinculando este teléfono con tu Mac. Si la Mac pide permiso para usar Bluetooth, acéptalo.</string>
-    <string name="codes_not_allowed">Falta permitir que la app lea las notificaciones.</string>
-    <string name="allow">Permitir</string>
-    <string name="music_title">Música en tu Mac</string>
-    <string name="music_text">Verás en tu Mac lo que suena en este teléfono y podrás pausarlo o cambiar de canción desde ahí.</string>
-    <string name="music_not_allowed">Falta el permiso para leer notificaciones. Android solo deja ver qué suena a las apps que lo tienen. Para la música la app no lee ninguna.</string>
-    <string name="codes_no_answer">Tu Mac no respondió. Revisa si está pidiendo permiso para usar Bluetooth y que la app esté actualizada.</string>
-    <string name="codes_mac_denied">Tu Mac no deja que la app use Bluetooth. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Bluetooth.</string>
-    <string name="codes_mac_off">El Bluetooth de tu Mac está apagado. Enciéndelo e inténtalo de nuevo.</string>
-    <string name="codes_not_found">No se encontró tu Mac. Acércala al teléfono y revisa que el teléfono tenga encendidos el Bluetooth y la ubicación. Solo hacen falta para vincularlos.</string>
-    <string name="codes_cannot_link">Este teléfono y tu Mac no se pueden vincular por Bluetooth.</string>
     <string name="nothing_opens_it">Ninguna app puede abrir este archivo.</string>
-    <plurals name="files">
-        <item quantity="one">%1$d archivo</item>
-        <item quantity="many">%1$d de archivos</item>
-        <item quantity="other">%1$d archivos</item>
-    </plurals>
     <string name="transfer_waiting">Conectando…</string>
     <string name="transfer_amount">%1$s de %2$s</string>
     <string name="transfer_saved">Guardado en Descargas</string>
@@ -66,6 +77,82 @@
     <string name="failed_cannot_save_here">No se pudo guardar el archivo en Descargas.</string>
     <string name="failed_cannot_save_mac">La Mac no pudo guardar el archivo.</string>
 
+    <string name="clipboard_lead">Copia en uno y pega en el otro.</string>
+    <string name="clipboard_from_mac">De tu Mac a este teléfono</string>
+    <string name="clipboard_from_mac_title">Automático</string>
+    <string name="clipboard_from_mac_text">Lo que copias en tu Mac queda listo para pegar aquí. Se activa en el menú de %1$s de tu Mac.</string>
+    <string name="clipboard_to_mac">De este teléfono a tu Mac</string>
+    <string name="clipboard_way_here_title">Desde aquí</string>
+    <string name="clipboard_way_here_text">Envía lo último que copiaste.</string>
+    <string name="clipboard_way_select_title">Desde un texto seleccionado</string>
+    <string name="clipboard_way_select_text">Selecciónalo, abre el menú ⋮ y elige %1$s.</string>
+    <string name="clipboard_way_tile_title">Desde los ajustes rápidos</string>
+    <string name="clipboard_way_tile_text">Copia, baja la cortina y toca «Copiar a la Mac».</string>
+    <string name="clipboard_way_tile_by_hand">Edita tus ajustes rápidos y añade el botón «Copiar a la Mac».</string>
+    <string name="clipboard_why">Android solo deja leer lo copiado a la app que tienes abierta. Por eso tú eliges cuándo enviarlo.</string>
+    <string name="copy_to_mac">Copiar a la Mac</string>
+    <string name="copied_on_mac">Copiado en tu Mac</string>
+    <string name="nothing_copied">No hay ningún texto copiado.</string>
+    <string name="clip_too_long">El texto es demasiado largo. Envíalo como archivo.</string>
+
+    <string name="codes_lead">Cuando llega un código por SMS, WhatsApp o correo, tu Mac lo muestra con un botón para copiarlo.</string>
+    <string name="codes_switch">Mostrar los códigos en tu Mac</string>
+    <string name="how_it_looks">Así se ve</string>
+    <string name="codes_example_from">Mensajes · ahora</string>
+    <string name="codes_example_message">Tu código de verificación es</string>
+    <string name="codes_example_shown">Código %1$s</string>
+    <string name="codes_example_copy">Copiar</string>
+    <string name="codes_private">La app busca el código dentro del teléfono. A tu Mac viaja solo el código, nunca el resto del mensaje.</string>
+    <string name="codes_linking">Vinculando este teléfono con tu Mac. Si la Mac pide permiso para usar Bluetooth, acéptalo.</string>
+    <string name="codes_not_allowed">Falta permitir que la app lea las notificaciones.</string>
+    <string name="codes_no_answer">Tu Mac no respondió. Revisa si está pidiendo permiso para usar Bluetooth y que la app esté actualizada.</string>
+    <string name="codes_mac_denied">Tu Mac no deja que la app use Bluetooth. Permítelo en Ajustes del Sistema → Privacidad y seguridad → Bluetooth.</string>
+    <string name="codes_mac_off">El Bluetooth de tu Mac está apagado. Enciéndelo e inténtalo de nuevo.</string>
+    <string name="codes_not_found">No se encontró tu Mac. Acércala al teléfono y revisa que el teléfono tenga encendidos el Bluetooth y la ubicación. Solo hacen falta para vincularlos.</string>
+    <string name="codes_cannot_link">Este teléfono y tu Mac no se pueden vincular por Bluetooth.</string>
+
+    <string name="music_text">Verás en tu Mac lo que suena en este teléfono y podrás pausarlo o cambiar de canción desde ahí.</string>
+    <string name="music_switch">Mostrarla en tu Mac</string>
+    <string name="music_example_title">Nombre de la canción</string>
+    <string name="music_example_artist">Artista</string>
+    <string name="music_now">Esto ve tu Mac ahora</string>
+    <string name="music_nothing">No suena nada</string>
+    <string name="music_no_mac">Tu Mac no está conectada</string>
+    <string name="music_untitled">Sin título</string>
+    <string name="music_playing">Sonando</string>
+    <string name="music_paused">En pausa</string>
+    <string name="music_private">Solo viajan el título y el artista. La carátula no.</string>
+    <string name="music_not_allowed">Falta el permiso para leer notificaciones. Android solo deja ver qué suena a las apps que lo tienen. Para la música la app no lee ninguna.</string>
+
+    <string name="settings_mac">Tu Mac</string>
+    <string name="unpair">Desemparejar</string>
+    <string name="unpair_title">¿Desemparejar %1$s?</string>
+    <string name="unpair_text">Tendrás que escanear un código nuevo para volver a conectarlos.</string>
+    <string name="settings_permissions">Permisos</string>
+    <string name="permission_notify">Notificaciones</string>
+    <string name="permission_notify_text">Para detener el sonido desde la pantalla de bloqueo y seguir tus envíos.</string>
+    <string name="permission_read">Leer notificaciones</string>
+    <string name="permission_read_text">Solo para los códigos y la música, si los activas.</string>
+    <string name="settings_shortcuts">Atajos</string>
+    <string name="tile_title">Botón «Copiar a la Mac»</string>
+    <string name="tile_text">En los ajustes rápidos, para enviar lo copiado desde cualquier app.</string>
+
+    <string name="about_tagline">Tu teléfono y tu Mac, conectados.</string>
+    <string name="about_version">Versión %1$s (%2$d)</string>
+    <string name="about_data">Tus datos</string>
+    <string name="about_data_local">Todo viaja directo de tu teléfono a tu Mac por tu red wifi, cifrado.</string>
+    <string name="about_data_account">Sin cuenta, sin servidores, sin anuncios y sin rastreo.</string>
+    <string name="about_data_codes">De tus notificaciones sale solo el código, y solo si activas los códigos.</string>
+    <string name="about_data_music">De tu música, solo el título y el artista.</string>
+    <string name="about_made">Hecho con</string>
+    <string name="about_license_apache">Licencia Apache 2.0</string>
+    <string name="about_open">%1$s es software libre, con licencia MIT.</string>
+    <string name="about_developed_by">Desarrollado por</string>
+
+    <string name="ringing_title">¡Aquí estoy!</string>
+    <string name="ringing_text">Tu Mac está buscando este teléfono</string>
+    <string name="stop">Detener</string>
+
     <string name="error_not_a_code">Ese no es un código de emparejamiento.</string>
     <string name="error_newer_version">Tu Mac tiene una versión más nueva. Actualiza esta app.</string>
     <string name="error_expired">El código venció o ya se usó. Muestra uno nuevo en tu Mac.</string>
@@ -78,4 +165,15 @@
     <string name="channel_files">Archivos recibidos y errores</string>
     <string name="notification_connected">Conectado a %1$s</string>
     <string name="notification_searching">Buscando %1$s</string>
+
+    <plurals name="files">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="many">%1$d de archivos</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+    <plurals name="files_on_their_way">
+        <item quantity="one">%1$d en camino</item>
+        <item quantity="many">%1$d en camino</item>
+        <item quantity="other">%1$d en camino</item>
+    </plurals>
 </resources>

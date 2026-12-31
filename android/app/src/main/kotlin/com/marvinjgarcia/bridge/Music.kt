@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
 data class MusicState(
@@ -48,6 +50,11 @@ class Music(private val context: Context, private val controller: BridgeControll
 
     private val _state = MutableStateFlow(MusicState())
     val state: StateFlow<MusicState> = _state.asStateFlow()
+
+    private val _shown = MutableStateFlow<Message.Music?>(null)
+
+    /** What the Mac sees now, for the screen of the phone. Null while nobody tells the Mac. */
+    val shown: StateFlow<Message.Music?> = _shown.asStateFlow()
 
     /** The player the Mac sees now. */
     @Volatile
@@ -82,11 +89,14 @@ class Music(private val context: Context, private val controller: BridgeControll
         // An app changes the title, the artist and the state one after the other.
         .debounce(QUIET)
         .distinctUntilChanged()
+        .onEach { _shown.value = it }
+        .onCompletion { _shown.value = null }
 
     /** Presses a key of the player the Mac sees. */
     fun press(key: Message) {
         if (!_state.value.wanted) return
         val keys = chosen?.transportControls ?: return
+        controller.crossed(Traffic.TO_PHONE)
         when (key) {
             Message.Play -> keys.play()
             Message.Pause -> keys.pause()

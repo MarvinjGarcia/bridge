@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_background">#FF3A4A5A</color>
+    <!-- What Android paints before the app draws anything. The rest of the colors are in Theme.kt. -->
+    <color name="window_background">#FFF5F6F3</color>
+    <!-- Behind the laptop that stands for the Mac where Android offers to share with it. -->
+    <color name="mac_shortcut_background">#FF1B1E1C</color>
 </resources>

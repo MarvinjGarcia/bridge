@@ -89,11 +89,35 @@ The phone tells the Mac what is playing, and the menu of the Mac shows it with k
 
 `MenuBarExtra` does not accept files. The app adds an invisible view to the button that SwiftUI creates, which is not documented. If a version of macOS changes it, dropping stops working and nothing else does.
 
-## Working name
+## The look of the Android app
 
-The project uses the neutral name `bridge` until the brand is chosen.
+**The colors are the ones of the brand, not the ones of the wallpaper.** Android offers colors taken from the wallpaper of each user. The app does not use them, because its symbol is drawn in two colors that mean something: one for the Mac and one for the phone. With colors that change from one phone to another, the bridge on the first screen would no longer look like the logo.
 
-The visible name and the logo can change at any time, so each app must define its name in a single place. These identifiers are internal and should stay neutral, because changing them later has a cost:
+**The first screen draws the state with the symbol.** While the phone looks for the Mac, the bridge is open in the middle and the Mac side is dim. When they connect it closes, and each thing that travels crosses it in its direction. The state is also written in words, so it does not depend on the drawing or on a color.
+
+**In the dark the app is black and gray, and green is only an accent.** The green of the brand fills buttons and the alarm screen by day. At night that much green tired the eye, so the dark theme has a black background, keeps the green for the phone of the symbol and for small marks, and makes the big buttons white.
+
+**The app opens by making its symbol.** Android shows a laptop and a phone, apart, while the app starts, and the app continues from that same picture: the two come together, the corners that face each other open, the bridge rises between them and the name appears, with the signature of its author at the foot. Then the symbol travels to its place on the first screen, where it shows what is true: if the Mac is not there, the bridge opens again. A touch hurries it, and with animations off the finished symbol is simply shown for a moment. It is drawn by code in `ui/Opening.kt`, with whole pieces that shorten or grow instead of one outline bent into another, so every picture in between is clean and the same code serves both themes. `res/drawable/splash_symbol.xml` must be its first picture, and it has to fit in the circle of 192dp that Android shows.
+
+**Each feature has a drawing: still on the first screen, moving on its own page.** On the first screen each card shows what the feature carries, and nothing moves there, because four drawings moving side by side looked repetitive. On its page the drawing tells the story: the Mac, the phone and the bridge between them, and what crosses it. Both are in `ui/Scenes.kt` and are made of the same pieces. Each story starts and ends on the same picture, with everything already done, so with animations off it still shows the whole idea.
+
+**The app icon is the logo as it is on paper:** light background, the Mac in graphite and the phone in green. In a single gray on a dark background it looked dull among other apps, and it cannot be drawn larger, because Android trims what goes past the middle of an icon.
+
+**In the notifications Android shows the app icon, not the small symbol.** Since Android 16 the list of notifications shows the icon of the app, and `ic_notification` is left for the status bar. The system keeps that icon in memory while the app has a notification, and this app always has one, so after a change of icon the old one stays there until the phone restarts or the app spends a moment without notifications.
+
+**The symbol is drawn by code**, because it moves. Its shapes are copied from the logo into `ui/Mark.kt`. If the logo changes, that file changes with it, together with the icon files in `res/`.
+
+**The screens are a list kept by hand, with no navigation library.** There are seven and none receives arguments. What the app does need is that the screen follows the finger when the user goes back with the gesture, and that takes little code with what Compose already has.
+
+**The icons are the app's own**, drawn with the same line as the five that came with the brand. A general icon set would bring thousands that the app does not use, and a different line.
+
+**Nothing moves by itself when the user turned animations off** in the system. Every animation in the app asks first.
+
+**The signature of the author is an image that is never recolored.** It has one version for light backgrounds and one for dark ones, and it is used as it comes.
+
+## Name and brand
+
+The name is Bridge. Each app defines its visible name in a single place, so it can still change at a small cost. These identifiers are internal and stay as they are, because changing them has a cost:
 
 | Identifier | Value | Cost of changing it after a release |
 |---|---|---|
@@ -101,10 +125,10 @@ The visible name and the logo can change at any time, so each app must define it
 | macOS bundle ID | `com.marvinjgarcia.bridge` | Users lose the pairing and their permissions |
 | Network service type | `_mgbridge._tcp` | Old and new versions cannot find each other |
 
-### When the brand is chosen
+### Where the brand goes
 
-- [ ] App name: `android/app/src/main/res/values/app_name.xml` and `mac/Config/App.xcconfig`
-- [ ] App icons: the Android one is provisional and the Mac has none yet
-- [ ] Menu bar and notification icons
-- [ ] README title and description
+- [x] App name: `android/app/src/main/res/values/app_name.xml` and `mac/Config/App.xcconfig`
+- [x] Android: app icon, colors, notification icon and start screen
+- [ ] Mac: app icon, menu bar icon and the look of the menu
+- [ ] README description and screenshots
 - [ ] GitHub repository name (GitHub redirects the old address)

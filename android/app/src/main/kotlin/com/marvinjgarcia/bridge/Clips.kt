@@ -30,6 +30,7 @@ class Clips(private val context: Context, private val controller: BridgeControll
         if (clip.sensitive) data.description.extras = PersistableBundle().apply { putBoolean(SENSITIVE, true) }
         try {
             clipboard.setPrimaryClip(data)
+            controller.crossed(Traffic.TO_PHONE)
         } catch (e: RuntimeException) {
             Log.w(BridgeController.TAG, "Android did not take the text", e)
         }
@@ -56,6 +57,7 @@ class Clips(private val context: Context, private val controller: BridgeControll
         controller.scope.launch {
             if (controller.route.value == null) withContext(Dispatchers.Main) { context.toast(R.string.transfer_waiting) }
             val copied = oneAtATime.withLock { deliver(clip) }
+            if (copied) controller.crossed(Traffic.TO_MAC)
             withContext(Dispatchers.Main) {
                 context.toast(if (copied) R.string.copied_on_mac else R.string.failed_unreachable)
             }
