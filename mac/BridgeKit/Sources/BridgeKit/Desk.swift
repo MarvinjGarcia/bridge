@@ -9,15 +9,19 @@ public struct Desk: Sendable {
     /// Makes this Mac visible over Bluetooth with that identifier, or hides it if there is none.
     /// Returns the problem, if there is one.
     var announce: @Sendable (UUID?) async -> String?
+    /// Opens a web page in the browser. Returns whether it could.
+    var open: @Sendable (URL) async -> Bool
 
     public init(
         copy: @escaping @Sendable (Clip) async -> Void,
         showCode: @escaping @Sendable (String) async -> Void,
-        announce: @escaping @Sendable (UUID?) async -> String?
+        announce: @escaping @Sendable (UUID?) async -> String?,
+        open: @escaping @Sendable (URL) async -> Bool
     ) {
         self.copy = copy
         self.showCode = showCode
         self.announce = announce
+        self.open = open
     }
 
     /// The code goes to a notification, so anything that does not look like one stays out.

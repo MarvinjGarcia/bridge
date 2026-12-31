@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import kotlin.time.Duration.Companion.milliseconds
 
 class Notifications(private val context: Context) {
@@ -30,6 +31,10 @@ class Notifications(private val context: Context) {
                 ).apply { setShowBadge(false) },
                 NotificationChannel(
                     FILES_CHANNEL, context.getString(R.string.channel_files), NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+                // High, so that it shows itself over what is on the screen: the user has just sent it.
+                NotificationChannel(
+                    LINKS_CHANNEL, context.getString(R.string.channel_links), NotificationManager.IMPORTANCE_HIGH,
                 ),
             )
         )
@@ -100,6 +105,26 @@ class Notifications(private val context: Context) {
             .build()
     }
 
+    /** A page that the Mac sent. Touching it opens it in the browser, or in the app that page belongs to. */
+    fun link(address: String): Notification {
+        val open = PendingIntent.getActivity(
+            context, address.hashCode(),
+            Intent(Intent.ACTION_VIEW, address.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        // Where it goes comes first, so it is still read when the line is cut.
+        val place = address.substringAfter("://")
+        return NotificationCompat.Builder(context, LINKS_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.link_title))
+            .setContentText(place)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(place))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+    }
+
     private fun working() = NotificationCompat.Builder(context, PROGRESS_CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(openApp())
@@ -124,6 +149,7 @@ class Notifications(private val context: Context) {
         const val RINGING = 2
         const val SENDING = 3
         const val TRANSFER = 4
+        const val LINK = 5
 
         /** Android drops the updates of an app that sends too many. */
         val PROGRESS_EVERY = 500.milliseconds
@@ -132,6 +158,7 @@ class Notifications(private val context: Context) {
         private const val RINGING_CHANNEL = "ringing"
         private const val PROGRESS_CHANNEL = "progress"
         private const val FILES_CHANNEL = "files"
+        private const val LINKS_CHANNEL = "links"
 
         fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

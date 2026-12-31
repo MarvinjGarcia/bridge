@@ -106,6 +106,19 @@ sealed interface Message {
         override fun toString() = "Code"
     }
 
+    /** The address of a web page to open, as it came. `WebLink` says whether it is one. */
+    @Serializable
+    @SerialName("open")
+    data class Open(val url: String) : Message {
+        /** What the user reads must not end up in a log. */
+        override fun toString() = "Open"
+    }
+
+    /** The page is already open on the Mac. */
+    @Serializable
+    @SerialName("opened")
+    data object Opened : Message
+
     /** Asks the Mac to show itself over Bluetooth with this identifier, or to stop if there is none. */
     @Serializable
     @SerialName("announce")

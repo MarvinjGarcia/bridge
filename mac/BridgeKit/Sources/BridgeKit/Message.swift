@@ -22,6 +22,9 @@ public enum Message: Equatable, Sendable {
     case clip(Clip)
     case copied
     case code(String)
+    /// The address of a web page to open, as it came. `WebLink` says whether it is one.
+    case open(url: String)
+    case opened
     case announce(id: UUID?)
     case announcing(problem: String?)
     /// Without a value there is nothing to control.
@@ -55,6 +58,7 @@ extension Message: Codable {
         var playing: Bool?
         var next: Bool?
         var previous: Bool?
+        var url: String?
     }
 
     public init(from decoder: Decoder) throws {
@@ -98,6 +102,8 @@ extension Message: Codable {
             self = .clip(Clip(text: try required(wire.text, "text"), sensitive: wire.sensitive ?? false))
         case "copied": self = .copied
         case "code": self = .code(try required(wire.text, "text"))
+        case "open": self = .open(url: try required(wire.url, "url"))
+        case "opened": self = .opened
         case "announce": self = .announce(id: try wire.id.map { try required(UUID(uuidString: $0), "a valid id") })
         case "announcing": self = .announcing(problem: wire.problem)
         case "music":
@@ -168,6 +174,10 @@ extension Message: Codable {
         case .code(let text):
             wire.type = "code"
             wire.text = text
+        case .open(let url):
+            wire.type = "open"
+            wire.url = url
+        case .opened: wire.type = "opened"
         case .announce(let id):
             wire.type = "announce"
             wire.id = id?.uuidString

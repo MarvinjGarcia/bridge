@@ -27,6 +27,10 @@ let server = BridgeServer(
         announce: {
             print("announce \($0?.uuidString ?? "nothing")")
             return ProcessInfo.processInfo.environment["BRIDGE_PROBLEM"]
+        },
+        open: {
+            print("open \($0.absoluteString)")
+            return true
         }
     )
 )
@@ -75,6 +79,8 @@ while let command = readLine() {
     case let copy where copy.hasPrefix("copy "): await server.share(Clip(text: String(copy.dropFirst(5))))
     case let copy where copy.hasPrefix("secret "):
         await server.share(Clip(text: String(copy.dropFirst(7)), sensitive: true))
+    case let page where page.hasPrefix("open "):
+        if let page = WebLink(String(page.dropFirst(5))) { await server.open(page) } else { print("not a web page") }
     case let key where MusicKey(rawValue: key) != nil: await server.press(MusicKey(rawValue: key)!)
     default: print("unknown command: \(command)")
     }

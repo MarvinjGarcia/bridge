@@ -15,6 +15,7 @@ class MessageTest {
             Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.Received,
             Message.Cancel("i"), Message.Cancel("i", "no_space"),
             Message.Clip("a\n\"ñ\" 👋🏽 /"), Message.Clip("a", sensitive = true), Message.Copied,
+            Message.Open("https://example.com/a?b=c#d"), Message.Opened,
             Message.Code("482913"), Message.Announce("i"), Message.Announce(), Message.Announcing(), Message.Announcing("p"),
             Message.Music(), Message.Music("Canción ñ", "a", playing = true, next = true, previous = true),
             Message.Music(playing = false), Message.Play, Message.Pause, Message.Next, Message.Previous,
@@ -29,6 +30,7 @@ class MessageTest {
             Message.Music("a", playing = false, previous = true).toJson(),
         )
         assertEquals("""{"type":"next"}""", Message.Next.toJson())
+        assertEquals("""{"type":"open","url":"https://example.com/"}""", Message.Open("https://example.com/").toJson())
         // What plays is of the user, like what they copy.
         assertEquals("Music", Message.Music("a", "b", true).toString())
     }

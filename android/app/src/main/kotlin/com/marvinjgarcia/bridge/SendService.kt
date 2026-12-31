@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
+import com.marvinjgarcia.bridge.core.WebLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,9 +30,16 @@ class ShareActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             val files = sharedFiles()
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
-            if (files.isEmpty() && !text.isNullOrEmpty()) bridge.clips.send(text.toString())
-            else SendService.start(this, files)
+            val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+            val text = selected ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+            // A page that is shared opens on the Mac. A selected text is always copied, even if it
+            // is an address: whoever selects it wants those letters.
+            val page = text?.takeIf { selected == null && files.isEmpty() }?.let { WebLink.shared(it.toString()) }
+            when {
+                page != null -> bridge.links.openOnMac(page)
+                files.isEmpty() && !text.isNullOrEmpty() -> bridge.clips.send(text.toString())
+                else -> SendService.start(this, files)
+            }
             MacShortcut.used(this)
         }
         finish()

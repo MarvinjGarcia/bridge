@@ -56,6 +56,8 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 | `unpair` | both | |
 | `clip` | both | `text`, `sensitive` (optional) |
 | `code` | phone → Mac | `text` |
+| `open` | both | `url` |
+| `opened` | Mac → phone | |
 | `announce` | phone → Mac | `id` (optional) |
 | `announcing` | Mac → phone | `problem` (optional) |
 | `copied` | Mac → phone | |
@@ -74,6 +76,12 @@ The Mac sends `ping` every 90 seconds and closes the connection if nothing arriv
 `clip` carries a text for the clipboard of the other device, 262,144 bytes of UTF-8 at most. A longer one is ignored. `sensitive` is true for a password or something like it, so that the other side does not show it nor keep it in a history.
 
 The Mac answers `copied` when the text is already in its clipboard, so that the phone can tell the user. The phone does not answer.
+
+## Links
+
+`open` carries the address of a web page for the other device to open. It must be a whole `http` or `https` address with the name of a server, without a user or a password before it, with no spaces and 4,096 bytes long at most. Anything else is ignored, so that a paired device can never start a program or open a file on the other one.
+
+The Mac opens it in the browser and answers `opened` once it is open, so that the phone can tell the user. The phone shows a notification with the address, which opens it when touched, and does not answer.
 
 ## One-time codes
 

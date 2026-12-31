@@ -52,6 +52,7 @@ final class Mac: Sendable {
     let clips: AsyncStream<Clip>
     let codes: AsyncStream<String>
     let announcements: AsyncStream<UUID?>
+    let pages: AsyncStream<URL>
 
     init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
         let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
@@ -62,6 +63,8 @@ final class Mac: Sendable {
         self.codes = codes
         let (announcements, publishAnnouncement) = AsyncStream.makeStream(of: UUID?.self)
         self.announcements = announcements
+        let (pages, publishPage) = AsyncStream.makeStream(of: URL.self)
+        self.pages = pages
         server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder),
                               downloads: folder.appending(path: "downloads"), port: 0, timing: timing,
                               desk: Desk(
@@ -70,6 +73,11 @@ final class Mac: Sendable {
                                   announce: {
                                       publishAnnouncement.yield($0)
                                       return "bluetooth_off"
+                                  },
+                                  // As a Mac with no browser for that address would do.
+                                  open: {
+                                      publishPage.yield($0)
+                                      return $0.host() != "closed.example"
                                   }
                               ))
         watcher = Watcher()

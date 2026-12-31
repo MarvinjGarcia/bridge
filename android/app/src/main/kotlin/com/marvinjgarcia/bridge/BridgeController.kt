@@ -49,6 +49,7 @@ class BridgeController(private val context: Context) {
     val ringer = Ringer(context, scope)
     val files = FileTransfers(context, this)
     val clips = Clips(context, this)
+    val links = Links(context, this)
     val access = NotificationAccess(context)
     val codes by lazy { Codes(context, this) }
     val music by lazy { Music(context, this) }

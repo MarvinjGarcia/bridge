@@ -42,7 +42,8 @@ final class BridgeModel {
             desk: Desk(
                 copy: { [weak model] in await model?.clipboard?.write($0) },
                 showCode: { [weak model] in await model?.notifier?.show(code: $0) },
-                announce: { [weak model] in await model?.announcer.announce($0) }
+                announce: { [weak model] in await model?.announcer.announce($0) },
+                open: { url in await MainActor.run { NSWorkspace.shared.open(url) } }
             )
         )
         model.server = server
@@ -53,7 +54,8 @@ final class BridgeModel {
         model.checkNotifications()
         model.menuBarDrop = MenuBarDrop(
             canDrop: { [weak model] in model?.snapshot.connection == .connected },
-            drop: { [weak model] in model?.send($0) }
+            drop: { [weak model] in model?.send($0) },
+            open: { [weak model] in model?.open($0) }
         )
         model.clipboard = Clipboard { [weak model] clip in model?.perform { await $0.share(clip) } }
         Task { await server.start() }
@@ -108,6 +110,7 @@ final class BridgeModel {
     func press(_ key: MusicKey) { perform { await $0.press(key) } }
     func unpair() { perform { await $0.unpair() } }
     func send(_ files: [URL]) { perform { await $0.send(files) } }
+    func open(_ page: WebLink) { perform { await $0.open(page) } }
     func cancel(_ transfer: Transfer) { perform { await $0.cancelTransfer(transfer.id) } }
     func dismiss(_ transfer: Transfer) { perform { await $0.dismissTransfer(transfer.id) } }
 

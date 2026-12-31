@@ -94,6 +94,13 @@
     <string name="copied_on_mac">Copiado en tu Mac</string>
     <string name="nothing_copied">No hay ningún texto copiado.</string>
     <string name="clip_too_long">El texto es demasiado largo. Envíalo como archivo.</string>
+    <string name="links_label">Enlaces</string>
+    <string name="links_to_mac_title">Abrir en tu Mac</string>
+    <string name="links_to_mac_text">Toca Compartir en una página y elige tu Mac. Se abre en su navegador.</string>
+    <string name="links_to_phone_title">Abrir aquí</string>
+    <string name="links_to_phone_text">Suelta un enlace sobre el ícono de %1$s en la barra de menús de tu Mac y toca la notificación que llega aquí.</string>
+    <string name="opened_on_mac">Abierto en tu Mac</string>
+    <string name="link_title">Abrir el enlace de tu Mac</string>
 
     <string name="codes_lead">Cuando llega un código por SMS, WhatsApp o correo, tu Mac lo muestra con un botón para copiarlo.</string>
     <string name="codes_switch">Mostrar los códigos en tu Mac</string>
@@ -163,6 +170,7 @@
     <string name="channel_ringing">Encontrar este teléfono</string>
     <string name="channel_progress">Archivos en camino</string>
     <string name="channel_files">Archivos recibidos y errores</string>
+    <string name="channel_links">Enlaces de la Mac</string>
     <string name="notification_connected">Conectado a %1$s</string>
     <string name="notification_searching">Buscando %1$s</string>
 

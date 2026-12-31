@@ -145,6 +145,20 @@ internal fun ClipboardPage(state: UiState, actions: Actions, back: () -> Unit) {
             ) { TileState(state.tile, actions.addTile) }
         }
         Footnote(R.drawable.ic_info, stringResource(R.string.clipboard_why), Modifier.arrive(6))
+        Label(stringResource(R.string.links_label), Modifier.arrive(7))
+        Panel(Modifier.arrive(8)) {
+            Item(
+                stringResource(R.string.links_to_mac_title),
+                icon = R.drawable.ic_laptop,
+                text = stringResource(R.string.links_to_mac_text),
+            )
+            Line()
+            Item(
+                stringResource(R.string.links_to_phone_title),
+                icon = R.drawable.ic_phone,
+                text = stringResource(R.string.links_to_phone_text, name),
+            )
+        }
     }
 }
 

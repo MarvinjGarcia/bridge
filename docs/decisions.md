@@ -89,6 +89,16 @@ The phone tells the Mac what is playing, and the menu of the Mac shows it with k
 
 `MenuBarExtra` does not accept files. The app adds an invisible view to the button that SwiftUI creates, which is not documented. If a version of macOS changes it, dropping stops working and nothing else does.
 
+## Links open on the other device
+
+**Only the address of a web page is opened.** It is the one thing each device does because the other says so and without asking, so it is kept narrow: `http` or `https`, with the name of a server and nothing before it that could show one name and go to another. Both sides check it again when it arrives, whatever the other side says it checked.
+
+**On the Mac the page opens at once; on the phone it is a notification.** Android does not let an app that is not in front open a screen. A notification also works with the phone locked, and it shows where the link goes before anything opens.
+
+**What is shared is a link only if it is the address, alone or after a short title.** That is how browsers, maps and the news share a page. A note that has an address in the middle is a text and is copied, and so is a selected text, even if it is an address: whoever selects it wants those letters.
+
+**From the Mac the link is dropped on the icon in the menu bar,** like the files. The Share menu of macOS would be the natural place, but it needs an extension, and an extension needs the app signed with a developer account. It can come with the installers.
+
 ## The phone rings like a small bell
 
 Ringing is for finding the phone at home, not for waking anybody up. The first version played three steady tones at the loudest an alarm can be, and it was unpleasant to hear. Now:

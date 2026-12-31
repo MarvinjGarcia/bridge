@@ -12,6 +12,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Open by itself when you log in to the Mac, with a switch in the settings to turn it off
 - [x] Send files in both directions without accepting each transfer
 - [x] Copy text on one device and paste it on the other
+- [x] Open on one device a web page that is on the other
 - [x] See on the Mac the one-time codes that arrive at the phone
 - [x] See and control the music playing on the phone
 
@@ -41,6 +42,13 @@ They arrive in the Downloads folder.
 - **From the phone:** select a text and choose Bridge in the menu that appears (it may be behind the three dots), or share it with your Mac. If you install the APK by hand, use `adb install --force-queryable`; otherwise some apps, such as Google Keep, do not show Bridge in that menu. To send something already copied, use the "Copy to Mac" button in Quick Settings, which the app offers to add.
 
 It takes one tap because Android does not let apps read the clipboard in the background. What a password manager copies on the Mac is not sent.
+
+## Links
+
+- **From the phone:** share a page with your Mac from the browser or from any app, and it opens in the browser of the Mac. What is shared has to be the address of the page, alone or after a short title, as most apps share it. Any other text is copied instead.
+- **From the Mac:** drag a link, or the address in the bar of the browser, and drop it on the icon of Bridge in the menu bar. The phone shows a notification that opens it.
+
+Only `http` and `https` addresses are opened, on both sides.
 
 ## One-time codes
 
@@ -99,6 +107,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 3. Clipboard and one-time codes (done)
 4. Music controls (done)
 5. The look of the brand, on Android and on the Mac (done)
+6. Links that open on the other device (done)
 
 ## License
 

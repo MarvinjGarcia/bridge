@@ -66,10 +66,14 @@ private struct GeneralPane: View {
                 )
             }
             .background(Palette.card, in: .rect(cornerRadius: 12, style: .continuous))
-            Text("The files that arrive are saved in Downloads.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("The files that arrive are saved in Downloads.")
+                Text("A link dropped on the icon in the menu bar opens on the phone.")
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
         }
     }
 }

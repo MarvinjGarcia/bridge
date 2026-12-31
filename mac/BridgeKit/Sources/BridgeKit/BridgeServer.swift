@@ -162,6 +162,11 @@ public actor BridgeServer {
         try? await session?.link.send(.clip(clip))
     }
 
+    /// Asks the phone to open a web page, if it is connected. The phone shows it as a notification.
+    public func open(_ page: WebLink) async {
+        try? await session?.link.send(.open(url: page.text))
+    }
+
     /// Presses a key of the player of the phone, if it is connected.
     public func press(_ key: MusicKey) async {
         try? await session?.link.send(.press(key))
@@ -350,6 +355,9 @@ public actor BridgeServer {
             try? await link.send(.copied)
         case .code(let code) where Desk.isCode(code):
             await desk.showCode(code)
+        case .open(let text):
+            // The phone is told only when the page is really open, so it can say so.
+            if let page = WebLink(text), await desk.open(page.url) { try? await link.send(.opened) }
         case .music(let music):
             snapshot.music = music?.tidied
         case .announce(let id):
