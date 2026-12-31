@@ -67,6 +67,23 @@ struct Link: Sendable {
         return leaf.map(Fingerprint.init(certificateDER:))
     }
 
+    /// The address the other side called from, to knock on its door later.
+    var peerHost: String? {
+        guard case .hostPort(let host, _) = connection.currentPath?.remoteEndpoint ?? connection.endpoint else {
+            return nil
+        }
+        switch host {
+        case .ipv4(let address): return Self.plain(address)
+        case .ipv6(let address): return address.asIPv4.map(Self.plain) ?? "\(address)"
+        default: return nil
+        }
+    }
+
+    /// Without the name of the network card, which may not be the same the next time.
+    private static func plain(_ address: IPv4Address) -> String {
+        String("\(address)".prefix { $0 != "%" })
+    }
+
     func send(_ message: Message) async throws {
         let body = try JSONEncoder().encode(message)
         // The other side would hang up.

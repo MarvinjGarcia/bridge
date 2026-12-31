@@ -19,6 +19,9 @@ public actor BridgeServer {
         public var offerAnswer = Duration.seconds(20)
         /// How long a transfer can go without moving.
         public var stalled = Duration.seconds(30)
+        /// How long to wait before each knock on the door of the phone. A Mac that has just woken up
+        /// may take a few seconds to be on the network again.
+        public var knocks: [Duration] = [.zero, .seconds(1), .seconds(2), .seconds(4), .seconds(8), .seconds(15)]
 
         public init() {}
     }
@@ -43,6 +46,7 @@ public actor BridgeServer {
         case session
         case push(id: String, count: Int, bytes: Int64?)
         case pull(id: String)
+        case picture(id: String, bytes: Int64)
     }
 
     private let name: String
@@ -50,7 +54,7 @@ public actor BridgeServer {
     let timing: Timing
     let inbox: Inbox
     private let publish: AsyncStream<BridgeSnapshot>.Continuation
-    private let desk: Desk
+    let desk: Desk
     private let queue = DispatchQueue(label: "bridge.network")
 
     var snapshot = BridgeSnapshot() {
@@ -58,9 +62,17 @@ public actor BridgeServer {
     }
     private var identity: DeviceIdentity?
     private var phone: PairedPhone?
+    /// Where to knock when the phone is not connected.
+    private var door: Door?
+    private var knocking: Task<Void, Never>?
+    /// The last cover the phone sent in this session.
+    private var cover: Cover?
+    private var paths: NWPathMonitor?
     var session: Session?
     /// The files of the offers that the phone has not come for yet.
-    var outbox: [String: [URL]] = [:]
+    var outbox: [String: [Outgoing]] = [:]
+    /// The offer of the last image copied here, if the phone has not come for it.
+    var pictureOffer: String?
     var carriers: [String: Carrier] = [:]
     private var listener: NWListener?
     private var listening: Task<Void, Never>?
@@ -94,6 +106,7 @@ public actor BridgeServer {
             let saved = try store.load()
             identity = saved.identity
             phone = saved.phone
+            door = saved.door
         } catch {
             snapshot.problem = .cannotReadStore(error.localizedDescription)
             return
@@ -101,9 +114,19 @@ public actor BridgeServer {
         inbox.clean()
         show(phone == nil ? .notPaired : .offline)
         listening = Task { await listen() }
+        // It tells the network of now at once, and then each time it changes.
+        let paths = NWPathMonitor()
+        paths.pathUpdateHandler = { [weak self] path in
+            if path.status == .satisfied { Task { await self?.knock() } }
+        }
+        paths.start(queue: queue)
+        self.paths = paths
     }
 
     public func stop() {
+        paths?.cancel()
+        paths = nil
+        knocking?.cancel()
         listening?.cancel()
         listening = nil
         listener?.cancel()
@@ -162,6 +185,24 @@ public actor BridgeServer {
         try? await session?.link.send(.clip(clip))
     }
 
+    /// Puts an image, a PNG or a JPEG, in the clipboard of the phone, if it is connected. The phone
+    /// comes for it as it does for a file, and only the last one copied is worth the trip.
+    public func share(image: Data) async {
+        guard let session, Picture.isOne(image) else { return }
+        if let old = pictureOffer { outbox[old] = nil }
+        let id = UUID().uuidString.lowercased()
+        pictureOffer = id
+        outbox[id] = [Outgoing(picture: image)]
+        do {
+            try await session.link.send(.clipOffer(id: id, bytes: Int64(image.count)))
+            try await Task.sleep(for: timing.offerAnswer)
+        } catch {
+            session.link.close()
+        }
+        outbox[id] = nil
+        if pictureOffer == id { pictureOffer = nil }
+    }
+
     /// Asks the phone to open a web page, if it is connected. The phone shows it as a notification.
     public func open(_ page: WebLink) async {
         try? await session?.link.send(.open(url: page.text))
@@ -178,6 +219,20 @@ public actor BridgeServer {
         forgetPhone()
         try? await link?.send(.unpair)
         link?.close()
+    }
+
+    /// Tells the phone that this Mac is there again, so that it connects now instead of when its turn
+    /// to try comes, which with the screen off may be minutes away. It does nothing if the phone is
+    /// connected, or if it has never said where to knock.
+    public func knock() {
+        knocking?.cancel()
+        guard listening != nil, phone != nil, session == nil, let door else { return }
+        knocking = Task {
+            for pause in timing.knocks {
+                guard (try? await Task.sleep(for: pause)) != nil, session == nil, door == self.door else { return }
+                door.knock(on: queue)
+            }
+        }
     }
 
     /// Checks at once that the phone is still there. A phone that loses the Wi-Fi cannot say goodbye,
@@ -267,6 +322,7 @@ public actor BridgeServer {
         case .session: await converse(link)
         case .push(let id, let count, let bytes): await collect(id, count: count, bytes: bytes, over: link)
         case .pull(let id): await deliver(id, over: link)
+        case .picture(let id, let bytes): await collectPicture(id, bytes: bytes, over: link)
         }
     }
 
@@ -302,6 +358,7 @@ public actor BridgeServer {
             return phone == self.phone || remember(phone) ? .session : .stranger
         case .push(let id, let count, let bytes): return .push(id: id, count: count, bytes: bytes)
         case .pull(let id): return .pull(id: id)
+        case .clipPush(let id, let bytes): return .picture(id: id, bytes: bytes)
         default: return .stranger
         }
     }
@@ -336,6 +393,8 @@ public actor BridgeServer {
         guard self.session?.id == session.id else { return }
         self.session = nil
         show(.offline)
+        // If it was this Mac that went away for a while, the phone may still be there.
+        knock()
     }
 
     private func handle(_ message: Message, from link: Link) async {
@@ -359,7 +418,16 @@ public actor BridgeServer {
             // The phone is told only when the page is really open, so it can say so.
             if let page = WebLink(text), await desk.open(page.url) { try? await link.send(.opened) }
         case .music(let music):
-            snapshot.music = music?.tidied
+            var music = music?.tidied
+            if let cover, cover.id == music?.art { music?.cover = cover.jpeg }
+            snapshot.music = music
+        case .art(let id, let jpeg):
+            guard let cover = Cover(id: id, jpeg: jpeg) else { break }
+            self.cover = cover
+            // It comes before the music that names it, but if not, it is still in time.
+            if snapshot.music?.art == id { snapshot.music?.cover = jpeg }
+        case .knock(let port, let token):
+            if let door = Door(host: link.peerHost, port: port, token: token) { remember(door) }
         case .announce(let id):
             // The user may have to answer a question from macOS, and the session goes on meanwhile.
             Task {
@@ -388,20 +456,32 @@ public actor BridgeServer {
 
     private func remember(_ phone: PairedPhone) -> Bool {
         guard let identity else { return false }
+        // The door of another phone is of no use for this one.
+        let door = phone.fingerprint == self.phone?.fingerprint ? door : nil
         do {
-            try store.save(identity: identity, phone: phone)
+            try store.save(identity: identity, phone: phone, door: door)
         } catch {
             snapshot.problem = .cannotSave(error.localizedDescription)
             return false
         }
         self.phone = phone
+        self.door = door
         snapshot.phoneName = phone.name
         return true
+    }
+
+    /// If it cannot be saved it works anyway, until the app closes.
+    private func remember(_ door: Door) {
+        guard door != self.door, let identity, let phone else { return }
+        self.door = door
+        try? store.save(identity: identity, phone: phone, door: door)
     }
 
     private func forgetPhone() {
         guard let identity else { return }
         cancelAllTransfers()
+        knocking?.cancel()
+        door = nil
         do {
             try store.save(identity: identity, phone: nil)
         } catch {
@@ -420,6 +500,7 @@ public actor BridgeServer {
         next.battery = nil
         next.ring = .idle
         next.music = nil
+        cover = nil
         snapshot = next
     }
 

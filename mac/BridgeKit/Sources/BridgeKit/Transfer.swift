@@ -22,6 +22,8 @@ public struct Transfer: Identifiable, Equatable, Sendable {
         case noSpace
         case cannotRead
         case cannotSave
+        /// More files than a transfer takes. It never got to leave.
+        case tooMany
     }
 
     public let id: String
@@ -58,7 +60,7 @@ extension Transfer.Failure {
     /// How the other side finds out. See `docs/protocol.md`.
     var code: String {
         switch self {
-        case .noAnswer, .interrupted: "interrupted"
+        case .noAnswer, .interrupted, .tooMany: "interrupted"
         case .noSpace: "no_space"
         case .cannotRead: "cannot_read"
         case .cannotSave: "cannot_save"

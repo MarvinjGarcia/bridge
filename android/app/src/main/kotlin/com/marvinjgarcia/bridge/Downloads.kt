@@ -14,6 +14,7 @@ import android.webkit.MimeTypeMap
 import com.marvinjgarcia.bridge.core.Draft
 import com.marvinjgarcia.bridge.core.OutgoingFile
 import com.marvinjgarcia.bridge.core.TransferException
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -28,13 +29,25 @@ class Downloads(private val context: Context) {
         true
     }
 
-    /** Other apps do not see the file until it is complete. If the name is taken, Android adds a number. */
-    fun create(name: String, onSaved: (Uri) -> Unit): Draft {
+    /**
+     * A name for a folder that is not in Downloads yet, so that what arrives does not get mixed with
+     * what was there: the same name, or with a number.
+     */
+    fun newFolder(name: String): String {
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        return (sequenceOf(name) + (2..999).asSequence().map { "$name $it" }).firstOrNull { !File(downloads, it).exists() } ?: name
+    }
+
+    /**
+     * Other apps do not see the file until it is complete. If the name is taken, Android adds a number.
+     * [folder] is a path inside Downloads, which Android creates if it is missing.
+     */
+    fun create(name: String, folder: String?, onSaved: (Uri) -> Unit): Draft {
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, type ?: "application/octet-stream")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.RELATIVE_PATH, listOfNotNull(Environment.DIRECTORY_DOWNLOADS, folder).joinToString("/"))
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

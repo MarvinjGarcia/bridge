@@ -41,6 +41,11 @@ final class BridgeModel {
             downloads: .downloadsDirectory,
             desk: Desk(
                 copy: { [weak model] in await model?.clipboard?.write($0) },
+                copyImage: { [weak model] image in
+                    // Opening it is the proof that it is an image, and it takes a moment.
+                    guard let forms = await Task.detached(operation: { Clipboard.forms(of: image) }).value else { return false }
+                    return await model?.clipboard?.write(forms) ?? false
+                },
                 showCode: { [weak model] in await model?.notifier?.show(code: $0) },
                 announce: { [weak model] in await model?.announcer.announce($0) },
                 open: { url in await MainActor.run { NSWorkspace.shared.open(url) } }
@@ -57,11 +62,18 @@ final class BridgeModel {
             drop: { [weak model] in model?.send($0) },
             open: { [weak model] in model?.open($0) }
         )
-        model.clipboard = Clipboard { [weak model] clip in model?.perform { await $0.share(clip) } }
+        model.clipboard = Clipboard(
+            onCopy: { [weak model] clip in model?.perform { await $0.share(clip) } },
+            onCopyImage: { [weak model] image in model?.perform { await $0.share(image: image) } }
+        )
         Task { await server.start() }
         Task {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
-            for await _ in wakes.map({ _ in () }) { await server.checkConnection(quickly: false) }
+            for await _ in wakes.map({ _ in () }) {
+                // The phone may have given up on this Mac while it slept.
+                await server.knock()
+                await server.checkConnection(quickly: false)
+            }
         }
         return model
     }
@@ -85,6 +97,7 @@ final class BridgeModel {
     func chooseFiles() {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
         panel.message = String(localized: "Choose what to send to \(snapshot.phoneName ?? "Android")")
         panel.prompt = String(localized: "Send")
         NSApplication.shared.activate()

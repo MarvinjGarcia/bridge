@@ -82,15 +82,28 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
 
     /** Takes files to the Mac. It needs a connection of its own. Returns when the Mac has saved them. */
     fun push(id: String, files: List<OutgoingFile>, listener: TransferListener) {
-        socket.soTimeout = STALL_LIMIT_MS
         val sizes = files.map { it.size }
-        send(Message.Push(id, files.size, if (null in sizes) null else sizes.sumOf { it ?: 0 }))
+        carry(Message.Push(id, files.size, if (null in sizes) null else sizes.sumOf { it ?: 0 }), files, listener)
+    }
+
+    /**
+     * Takes an image, a PNG or a JPEG, to the clipboard of the Mac. It needs a connection of its own.
+     * Returns when the Mac has it ready to paste.
+     */
+    fun pushPicture(id: String, picture: ByteArray) {
+        val file = OutgoingFile("image", picture.size.toLong()) { picture.inputStream() }
+        carry(Message.ClipPush(id, picture.size.toLong()), listOf(file), null)
+    }
+
+    private fun carry(opening: Message, files: List<OutgoingFile>, listener: TransferListener?) {
+        socket.soTimeout = STALL_LIMIT_MS
+        send(opening)
         expect<Message.Go>()
 
         // The length goes just before the piece, so that both leave together.
         val frame = ByteArray(4 + CHUNK)
         for (file in files) {
-            listener.started(file.name)
+            listener?.started(file.name)
             reading { file.open() }.use { input ->
                 send(Message.File(file.name, file.size))
                 while (true) {
@@ -98,7 +111,7 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
                     if (length < 0) break
                     if (length == 0) continue
                     sendPiece(frame, length)
-                    listener.moved(length)
+                    listener?.moved(length)
                 }
                 sendPiece(frame, 0)
             }
@@ -106,15 +119,36 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
         expect<Message.Received>()
     }
 
+    /**
+     * Brings the image of an offer, which the Mac copied. It needs a connection of its own. More
+     * than [limit] bytes, or than the offer said, ends it.
+     */
+    fun pullPicture(offer: Message.ClipOffer, limit: Int): ByteArray {
+        if (offer.bytes !in 1..limit) throw IOException("An image of ${offer.bytes} bytes")
+        val picture = java.io.ByteArrayOutputStream(offer.bytes.toInt())
+        pull(Message.Offer(offer.id, 1, offer.bytes), null) { _, _ ->
+            object : Draft {
+                override fun write(piece: ByteArray, length: Int) {
+                    if (picture.size() + length > offer.bytes) throw IOException("More than the offer said")
+                    picture.write(piece, 0, length)
+                }
+                override fun keep() = Unit
+                override fun close() = Unit
+            }
+        }
+        return picture.toByteArray()
+    }
+
     /** Brings the files of an offer. It needs a connection of its own. */
-    fun pull(offer: Message.Offer, listener: TransferListener, create: (name: String) -> Draft) {
+    fun pull(offer: Message.Offer, listener: TransferListener?, create: (name: String, folder: String?) -> Draft) {
         socket.soTimeout = STALL_LIMIT_MS
         send(Message.Pull(offer.id))
         var piece = ByteArray(CHUNK)
         repeat(offer.count) {
-            val name = safeFileName(expect<Message.File>().name)
-            listener.started(name)
-            saving { create(name) }.use { draft ->
+            val file = expect<Message.File>()
+            val name = safeFileName(file.name)
+            listener?.started(name)
+            saving { create(name, safeFolder(file.folder)) }.use { draft ->
                 while (true) {
                     val length = input.readInt()
                     if (length !in 0..CHUNK_LIMIT) throw IOException("Piece of $length bytes")
@@ -122,7 +156,7 @@ class MacLink private constructor(private val socket: SSLSocket) : Closeable {
                     if (length > piece.size) piece = ByteArray(length)
                     input.readFully(piece, 0, length)
                     saving { draft.write(piece, length) }
-                    listener.moved(length)
+                    listener?.moved(length)
                 }
                 saving { draft.keep() }
             }

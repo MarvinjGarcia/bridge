@@ -71,7 +71,12 @@ class SendService : Service() {
         val files = bridge.files
         scope.launch {
             for (request in requests) {
-                if (request.files.isNotEmpty()) files.send(request.files)
+                // An image that is shared alone is also left ready to paste on the Mac: from an
+                // image there is no other way as short as this one. While this service works on
+                // the request it can still read what the other app shared.
+                if (request.files.isNotEmpty() && files.send(request.files)) {
+                    request.files.singleOrNull()?.let { bridge.clips.copyShared(it) }
+                }
                 stopSelf(request.startId)
             }
         }

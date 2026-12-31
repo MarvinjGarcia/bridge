@@ -29,9 +29,7 @@ class TransferException(val reason: Reason, cause: Throwable? = null) : IOExcept
 
 /** The name comes from the other device. Without this it could point to another folder, or hide. */
 fun safeFileName(name: String): String {
-    val clean = buildString {
-        name.codePoints().forEach { appendCodePoint(if (isBanned(it)) '_'.code else it) }
-    }.trim(' ').trimStart('.')
+    val clean = tidy(name)
     if (clean.isEmpty()) return "File"
 
     val suffix = clean.substringAfterLast('.', "").let { if (it.isEmpty() || it.bytes > 20) "" else ".$it" }
@@ -41,6 +39,24 @@ fun safeFileName(name: String): String {
     }
     return stem + suffix
 }
+
+/**
+ * The folder of a file that came inside one: names with "/" between them, each one cleaned like the
+ * name of a file. It never starts at the root nor goes up, and what has no name left is skipped.
+ */
+fun safeFolder(path: String?): String? = path.orEmpty().split('/')
+    .filter { tidy(it).isNotEmpty() }
+    .take(DEEPEST_FOLDER)
+    .joinToString("/", transform = ::safeFileName)
+    .ifEmpty { null }
+
+/** Without what cannot be in a name, and without what would hide it. */
+private fun tidy(name: String) = buildString {
+    name.codePoints().forEach { appendCodePoint(if (isBanned(it)) '_'.code else it) }
+}.trim(' ').trimStart('.')
+
+/** A folder inside a folder, this many times. Nobody keeps their files deeper than that. */
+private const val DEEPEST_FOLDER = 32
 
 /** The file system allows 255 bytes. The rest is for the number of a repeated name. */
 private const val LONGEST_NAME = 240

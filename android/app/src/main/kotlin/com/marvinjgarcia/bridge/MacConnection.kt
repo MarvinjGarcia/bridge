@@ -2,8 +2,10 @@ package com.marvinjgarcia.bridge
 
 import android.content.Context
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import com.marvinjgarcia.bridge.core.Backoff
+import com.marvinjgarcia.bridge.core.Doorbell
 import com.marvinjgarcia.bridge.core.Endpoint
 import com.marvinjgarcia.bridge.core.MacLink
 import com.marvinjgarcia.bridge.core.Message
@@ -26,20 +28,52 @@ class MacConnection(private val context: Context, private val controller: Bridge
     private val finder = MacFinder(context)
     private val power = context.getSystemService(PowerManager::class.java)
 
+    /** When it last tested a connection because of a knock. */
+    @Volatile
+    private var lastTest = 0L
+
     /** Runs until it is cancelled or there is no paired Mac. Everything here may block, even closing. */
     suspend fun stayConnected() = withContext(Dispatchers.IO) {
         val backoff = Backoff()
         Wakeups(context).use { wakeups ->
-            while (true) {
-                val mac = controller.state.value.mac ?: break
-                val link = awake { connect(mac, wakeups) }
-                if (link != null) {
-                    backoff.reset()
-                    converse(link, wakeups)
+            openDoor().use { door ->
+                if (door != null) launch { door.listen { knocked(wakeups) } }
+                while (true) {
+                    val mac = controller.state.value.mac ?: break
+                    val link = awake { connect(mac, wakeups) }
+                    if (link != null) {
+                        backoff.reset()
+                        converse(link, wakeups, door)
+                    }
+                    if (wakeups.wait(backoff.next())) backoff.reset()
                 }
-                if (wakeups.wait(backoff.next())) backoff.reset()
             }
         }
+    }
+
+    /** Without a door everything works, only that the phone finds out later that the Mac is back. */
+    private fun openDoor(): Doorbell? = try {
+        Doorbell().also { Log.i(BridgeController.TAG, "The Mac can knock at port ${it.port}") }
+    } catch (e: IOException) {
+        Log.w(BridgeController.TAG, "Could not open a door for the Mac", e)
+        null
+    }
+
+    /**
+     * The Mac says it is there. If this phone was waiting, it tries now. If it believes it is
+     * connected, the Mac does not, so it says something: a connection that died answers with an error.
+     */
+    private fun knocked(wakeups: Wakeups): Boolean {
+        if (controller.route.value == null) {
+            wakeups.now()
+            return true
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastTest > TEST_EVERY_MS) {
+            lastTest = now
+            controller.tell(Message.Pong)
+        }
+        return false
     }
 
     private suspend fun connect(mac: PairedMac, wakeups: Wakeups): MacLink? {
@@ -71,7 +105,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
     }
 
     /** Reports what changes here and does what the Mac asks, until one of the two leaves. */
-    private suspend fun converse(link: MacLink, wakeups: Wakeups) = try {
+    private suspend fun converse(link: MacLink, wakeups: Wakeups, door: Doorbell?) = try {
         coroutineScope {
             // When the Wi-Fi goes away Android may leave the connection open, waiting for nothing.
             val watcher = launch {
@@ -89,6 +123,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
                 }
             }
             val reports = launch {
+                door?.let { link.send(Message.Knock(it.port, it.newToken())) }
                 merge(
                     context.batteryChanges(),
                     controller.ringer.ringing.map(Message::RingState),
@@ -115,6 +150,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             Message.Ping -> link.send(Message.Pong)
             is Message.Offer -> controller.scope.launch { controller.files.receive(message) }
             is Message.Clip -> controller.clips.copy(message)
+            is Message.ClipOffer -> controller.scope.launch { controller.clips.receive(message) }
             Message.Copied -> controller.clips.copiedByMac()
             is Message.Open -> controller.links.fromMac(message)
             Message.Opened -> controller.links.openedByMac()
@@ -128,6 +164,10 @@ class MacConnection(private val context: Context, private val controller: Bridge
             else -> Unit
         }
         return true
+    }
+
+    private companion object {
+        const val TEST_EVERY_MS = 30_000L
     }
 
     /** Keeps the processor on during an attempt, which may start while the phone sleeps. */

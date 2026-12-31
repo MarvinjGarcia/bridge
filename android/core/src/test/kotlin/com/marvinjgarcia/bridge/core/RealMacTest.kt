@@ -104,12 +104,34 @@ class RealMacTest {
 
         val drafts = mutableListOf<MemoryDraft>()
         val listener = Counter()
-        open(code).use { link -> link.pull(offer, listener) { name -> MemoryDraft(name).also(drafts::add) } }
+        open(code).use { link -> link.pull(offer, listener) { name, _ -> MemoryDraft(name).also(drafts::add) } }
         waitFor("transfer outgoing done 3000000/3000000")
         assertEquals(listOf("canción.mp3", "empty.txt"), drafts.map { it.name })
         assertTrue(drafts.all { it.kept })
         assertEquals(photo.toList(), drafts[0].content.toByteArray().toList())
         assertEquals(3_000_000, listener.moved)
+    }
+
+    @Test
+    fun `a folder comes from the Mac with everything inside`() = withSession { code, session ->
+        val trip = File(folder, "Viaje").apply { File(this, "día 1/fotos").mkdirs() }
+        File(trip, "notes.txt").writeText("a")
+        File(trip, "día 1/fotos/one.jpg").writeText("bb")
+        File(trip, ".hidden").writeText("secret")
+        val loose = File(folder, "loose.txt").apply { writeText("c") }
+        tell("send ${trip.path}|${loose.path}")
+        val offer = session.receive() as Message.Offer
+        assertEquals(3 to 4L, offer.count to offer.bytes)
+
+        val places = mutableMapOf<String, String?>()
+        open(code).use { link ->
+            link.pull(offer, Counter()) { name, place ->
+                places[name] = place
+                MemoryDraft(name)
+            }
+        }
+        waitFor("transfer outgoing done 4/4")
+        assertEquals(mapOf("notes.txt" to "Viaje", "one.jpg" to "Viaje/día 1/fotos", "loose.txt" to null), places)
     }
 
     @Test
@@ -130,6 +152,26 @@ class RealMacTest {
         assertEquals(Message.Clip("adiós 👋🏽 / \"x\""), session.receive())
         tell("copy $longest")
         assertEquals(Message.Clip(longest), session.receive())
+    }
+
+    @Test
+    fun `images go from one clipboard to the other`() = withSession { code, session ->
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + Random(3).nextBytes(400_000)
+        open(code).use { it.pushPicture("p1", png) }
+        waitFor("image ${png.size} png")
+        // What is not an image is not copied, and the Mac says so by leaving.
+        assertThrows(IOException::class.java) { open(code).use { it.pushPicture("p2", "#!/bin/sh".toByteArray()) } }
+        assertEquals(Message.Cancel("p2", "cannot_save"), session.receive())
+
+        val source = File(folder, "copied.png").apply { writeBytes(png) }
+        tell("image ${source.path}")
+        val offer = session.receive() as Message.ClipOffer
+        assertEquals(png.size.toLong(), offer.bytes)
+        assertThrows(IOException::class.java) { open(code).use { it.pullPicture(offer, limit = 1_000) } }
+        // Copied again: only the last offer counts.
+        tell("image ${source.path}")
+        val again = session.receive() as Message.ClipOffer
+        assertEquals(png.toList(), open(code).use { it.pullPicture(again, limit = 1_000_000) }.toList())
     }
 
     @Test
@@ -162,6 +204,18 @@ class RealMacTest {
     }
 
     @Test
+    fun `the Mac shows the cover of the music`() = withSession { _, session ->
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2)
+        session.send(Message.Art("a1", java.util.Base64.getEncoder().encodeToString(jpeg)))
+        session.send(Message.Music("a", playing = true, art = "a1"))
+        waitFor("music playing=true next=false previous=false cover=6 \"a\"")
+        // Something that is not a picture is left out, and the music is shown all the same.
+        session.send(Message.Art("b2", java.util.Base64.getEncoder().encodeToString("<svg>".toByteArray())))
+        session.send(Message.Music("b", playing = true, art = "b2"))
+        waitFor("music playing=true next=false previous=false \"b\"")
+    }
+
+    @Test
     fun `a file that cannot be read or saved is not a network problem`() = withSession { code, session ->
         val broken = OutgoingFile("a.txt", 1) { throw SecurityException("no permission") }
         val reading = assertThrows(TransferException::class.java) {
@@ -178,7 +232,7 @@ class RealMacTest {
             override fun close() { closed = true }
         }
         val saving = assertThrows(TransferException::class.java) {
-            open(code).use { link -> link.pull(offer, Counter()) { draft } }
+            open(code).use { link -> link.pull(offer, Counter()) { _, _ -> draft } }
         }
         assertEquals(TransferException.Reason.CANNOT_SAVE, saving.reason)
         assertTrue(draft.closed)
@@ -187,7 +241,7 @@ class RealMacTest {
     @Test
     fun `an old offer is gone`() = withSession { code, _ ->
         val refusal = assertThrows(RefusedException::class.java) {
-            open(code).use { link -> link.pull(Message.Offer("old", 1), Counter()) { MemoryDraft(it) } }
+            open(code).use { link -> link.pull(Message.Offer("old", 1), Counter()) { name, _ -> MemoryDraft(name) } }
         }
         assertEquals("gone", refusal.code)
     }

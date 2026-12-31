@@ -16,19 +16,28 @@ public enum Message: Equatable, Sendable {
     case pull(id: String)
     case offer(id: String, count: Int, bytes: Int64?)
     case go
-    case file(name: String, size: Int64?)
+    /// `folder` is where it goes when it came inside one; see `Outgoing`.
+    case file(name: String, size: Int64?, folder: String? = nil)
     case received
     case cancel(id: String, reason: String?)
     case clip(Clip)
     case copied
+    /// An image for the clipboard of the phone, which comes for it with `pull`.
+    case clipOffer(id: String, bytes: Int64)
+    /// An image for the clipboard of the Mac. It opens a connection, like `push`.
+    case clipPush(id: String, bytes: Int64)
     case code(String)
     /// The address of a web page to open, as it came. `WebLink` says whether it is one.
     case open(url: String)
     case opened
     case announce(id: UUID?)
     case announcing(problem: String?)
+    /// Where the phone listens for a knock, and what the knock has to say.
+    case knock(port: Int, token: String)
     /// Without a value there is nothing to control.
     case music(Music?)
+    /// The cover that a `music` names.
+    case art(id: String, jpeg: Data)
     case press(MusicKey)
     case error(code: String)
     /// A type this version does not know. It must be ignored.
@@ -49,6 +58,7 @@ extension Message: Codable {
         var count: Int?
         var bytes: Int64?
         var size: Int64?
+        var folder: String?
         var reason: String?
         var text: String?
         var sensitive: Bool?
@@ -59,6 +69,10 @@ extension Message: Codable {
         var next: Bool?
         var previous: Bool?
         var url: String?
+        var art: String?
+        var jpeg: String?
+        var port: Int?
+        var token: String?
     }
 
     public init(from decoder: Decoder) throws {
@@ -95,22 +109,34 @@ extension Message: Codable {
         case "offer":
             self = .offer(id: try required(wire.id, "id"), count: try required(wire.count, "count"), bytes: wire.bytes)
         case "go": self = .go
-        case "file": self = .file(name: try required(wire.name, "name"), size: wire.size)
+        case "file": self = .file(name: try required(wire.name, "name"), size: wire.size, folder: wire.folder)
         case "received": self = .received
         case "cancel": self = .cancel(id: try required(wire.id, "id"), reason: wire.reason)
         case "clip":
             self = .clip(Clip(text: try required(wire.text, "text"), sensitive: wire.sensitive ?? false))
         case "copied": self = .copied
+        case "clip_offer":
+            self = .clipOffer(id: try required(wire.id, "id"), bytes: try required(wire.bytes, "bytes"))
+        case "clip_push":
+            self = .clipPush(id: try required(wire.id, "id"), bytes: try required(wire.bytes, "bytes"))
         case "code": self = .code(try required(wire.text, "text"))
         case "open": self = .open(url: try required(wire.url, "url"))
         case "opened": self = .opened
         case "announce": self = .announce(id: try wire.id.map { try required(UUID(uuidString: $0), "a valid id") })
         case "announcing": self = .announcing(problem: wire.problem)
+        case "knock": self = .knock(port: try required(wire.port, "port"), token: try required(wire.token, "token"))
         case "music":
             self = .music(wire.playing.map {
                 Music(title: wire.title, artist: wire.artist, playing: $0,
-                      canSkipNext: wire.next ?? false, canSkipPrevious: wire.previous ?? false)
+                      canSkipNext: wire.next ?? false, canSkipPrevious: wire.previous ?? false, art: wire.art)
             })
+        case "art":
+            // A picture that cannot be read is no reason to end the session.
+            if let id = wire.id, let jpeg = wire.jpeg.flatMap({ Data(base64Encoded: $0) }) {
+                self = .art(id: id, jpeg: jpeg)
+            } else {
+                self = .unknown(type: wire.type)
+            }
         case "error": self = .error(code: try required(wire.code, "code"))
         default:
             self = if let key = MusicKey(rawValue: wire.type) { .press(key) } else { .unknown(type: wire.type) }
@@ -157,10 +183,11 @@ extension Message: Codable {
             wire.count = count
             wire.bytes = bytes
         case .go: wire.type = "go"
-        case .file(let name, let size):
+        case .file(let name, let size, let folder):
             wire.type = "file"
             wire.name = name
             wire.size = size
+            wire.folder = folder
         case .received: wire.type = "received"
         case .cancel(let id, let reason):
             wire.type = "cancel"
@@ -171,6 +198,14 @@ extension Message: Codable {
             wire.text = clip.text
             wire.sensitive = clip.sensitive ? true : nil
         case .copied: wire.type = "copied"
+        case .clipOffer(let id, let bytes):
+            wire.type = "clip_offer"
+            wire.id = id
+            wire.bytes = bytes
+        case .clipPush(let id, let bytes):
+            wire.type = "clip_push"
+            wire.id = id
+            wire.bytes = bytes
         case .code(let text):
             wire.type = "code"
             wire.text = text
@@ -184,6 +219,10 @@ extension Message: Codable {
         case .announcing(let problem):
             wire.type = "announcing"
             wire.problem = problem
+        case .knock(let port, let token):
+            wire.type = "knock"
+            wire.port = port
+            wire.token = token
         case .music(let music):
             wire.type = "music"
             wire.title = music?.title
@@ -191,6 +230,11 @@ extension Message: Codable {
             wire.playing = music?.playing
             wire.next = music?.canSkipNext == true ? true : nil
             wire.previous = music?.canSkipPrevious == true ? true : nil
+            wire.art = music?.art
+        case .art(let id, let jpeg):
+            wire.type = "art"
+            wire.id = id
+            wire.jpeg = jpeg.base64EncodedString()
         case .press(let key): wire.type = key.rawValue
         case .error(let code):
             wire.type = "error"

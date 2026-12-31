@@ -83,23 +83,32 @@
     <string name="failed_cannot_save_mac">The Mac could not save the file.</string>
 
     <!-- Clipboard -->
-    <string name="clipboard_lead">Copy on one and paste on the other.</string>
+    <string name="clipboard_lead">Copy a text or an image on one and paste it on the other.</string>
     <string name="clipboard_from_mac">From your Mac to this phone</string>
     <string name="clipboard_from_mac_title">Automatic</string>
     <string name="clipboard_from_mac_text">What you copy on your Mac is ready to paste here. You turn it on in the %1$s menu on your Mac.</string>
     <string name="clipboard_to_mac">From this phone to your Mac</string>
-    <string name="clipboard_way_here_title">From here</string>
-    <string name="clipboard_way_here_text">Sends the last thing you copied.</string>
+    <string name="clipboard_way_share_title">Share with your Mac</string>
+    <string name="clipboard_way_share_text">In any app, tap Share and choose your Mac. It works for a text or an image, and the image is also saved in Downloads.</string>
+    <string name="clipboard_way_after_title">Right after copying</string>
+    <string name="clipboard_way_after_text">If a preview appears at the bottom, tap its share icon and choose your Mac.</string>
     <string name="clipboard_way_select_title">From a selected text</string>
     <string name="clipboard_way_select_text">Select it, open the ⋮ menu and choose %1$s.</string>
-    <string name="clipboard_way_tile_title">From Quick Settings</string>
-    <string name="clipboard_way_tile_text">Copy, swipe down and tap “Copy to Mac”.</string>
-    <string name="clipboard_way_tile_by_hand">Edit your Quick Settings and add the “Copy to Mac” button.</string>
+    <string name="clipboard_shortcuts">If you already copied it</string>
+    <string name="clipboard_way_here_title">From here</string>
+    <string name="clipboard_way_here_text">Sends the last thing you copied.</string>
+    <string name="clipboard_way_tile_title">Quick Settings</string>
+    <string name="clipboard_way_tile_text">An optional shortcut: copy, swipe down and tap “Copy to Mac”.</string>
+    <string name="clipboard_way_tile_added">Copy, swipe down and tap “Copy to Mac”. If it sits at the end, edit your Quick Settings to move it up.</string>
+    <string name="clipboard_way_tile_by_hand">An optional shortcut: edit your Quick Settings and add the “Copy to Mac” button.</string>
     <string name="clipboard_why">Android only lets the app in front read what you copied. That is why you choose when to send it.</string>
     <string name="copy_to_mac">Copy to Mac</string>
     <string name="copied_on_mac">Copied on your Mac</string>
-    <string name="nothing_copied">There is no copied text.</string>
+    <string name="ready_to_paste_on_mac">Ready to paste on your Mac</string>
+    <string name="nothing_copied">There is nothing copied.</string>
     <string name="clip_too_long">The text is too long. Send it as a file.</string>
+    <string name="picture_too_large">The image is too large. Send it as a file.</string>
+    <string name="picture_unreadable">Could not read the copied image.</string>
     <string name="links_label">Links</string>
     <string name="links_to_mac_title">Open on your Mac</string>
     <string name="links_to_mac_text">Tap Share on a page and choose your Mac. It opens in its browser.</string>
@@ -152,7 +161,7 @@
     <string name="permission_read_text">Only for the codes and the music, if you turn them on.</string>
     <string name="settings_shortcuts">Shortcuts</string>
     <string name="tile_title">“Copy to Mac” button</string>
-    <string name="tile_text">In Quick Settings, to send what you copied from any app.</string>
+    <string name="tile_text">An optional shortcut in Quick Settings, to send what you already copied.</string>
 
     <!-- About -->
     <string name="about_tagline">Your phone and your Mac, connected.</string>

@@ -91,9 +91,30 @@ enum Shots {
         return snapshot
     }
 
+    /// A cover made here, so that the pictures do not depend on a file.
+    private static var sampleCover: Data? {
+        let side = 256
+        guard let canvas = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ), let context = NSGraphicsContext(bitmapImageRep: canvas) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSGradient(colors: [.systemOrange, .systemPink, .systemIndigo])?
+            .draw(in: NSRect(x: 0, y: 0, width: side, height: side), angle: 50)
+        NSColor.white.withAlphaComponent(0.85).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 88, y: 88, width: 80, height: 80)).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        return canvas.representation(using: .jpeg, properties: [.compressionFactor: 0.85])
+    }
+
     private static var menus: [(String, BridgeSnapshot)] {
         var music = connected
         music.music = Music(title: "A song that is playing", artist: "The artist", playing: true, canSkipNext: true, canSkipPrevious: true)
+        var cover = music
+        cover.music?.cover = sampleCover
+        var paused = cover
+        paused.music?.playing = false
         var busy = music
         busy.ring = .ringing
         var moving = Transfer(id: "1", direction: .outgoing, count: 1, bytes: 48_000_000, name: "Holidays in the mountains.mov")
@@ -109,7 +130,7 @@ enum Shots {
         var starting = BridgeSnapshot()
         starting.connection = .starting
         return [
-            ("connected", connected), ("asking", connected), ("music", music), ("busy", busy), ("offline", offline),
+            ("connected", connected), ("asking", connected), ("music", music), ("cover", cover), ("cover-paused", paused), ("busy", busy), ("offline", offline),
             ("not-paired", notPaired), ("notices", notices), ("starting", starting),
         ]
     }

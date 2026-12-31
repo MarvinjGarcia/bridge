@@ -76,6 +76,11 @@ class Wakeups(private val context: Context) : Closeable {
         }
     }
 
+    /** Ends the current wait, or the next one if there is none now. */
+    fun now() {
+        signals.trySend(Unit)
+    }
+
     override fun close() {
         alarms.cancel(alarm)
         context.unregisterReceiver(receiver)

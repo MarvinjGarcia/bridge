@@ -1,7 +1,7 @@
 import AppKit
 import BridgeKit
 
-/// Lets the user drop files, or the address of a web page, on the icon of the menu bar. SwiftUI
+/// Lets the user drop files and folders, or the address of a web page, on the icon of the menu bar. SwiftUI
 /// does not offer it, so this puts an invisible view on the button that `MenuBarExtra` creates.
 @MainActor
 final class MenuBarDrop {
@@ -31,14 +31,12 @@ final class MenuBarDrop {
         case files([URL])
         case page(WebLink)
 
-        /// Files first: a file also has an address. Nothing if there is a folder, because sending
-        /// only a part of it would go unnoticed. A text counts only if it is an address and nothing
-        /// else, which is what dragging one from the bar of a browser gives.
+        /// Files and folders first: they also have an address. A text counts only if it is an address
+        /// and nothing else, which is what dragging one from the bar of a browser gives.
         init?(_ board: NSPasteboard) {
             let dragged = board.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] ?? []
             let files = dragged.filter(\.isFileURL)
             if !files.isEmpty {
-                guard !files.contains(where: \.hasDirectoryPath) else { return nil }
                 self = .files(files)
             } else if let page = dragged.lazy.compactMap({ WebLink($0.absoluteString) }).first
                         ?? board.string(forType: .string).flatMap(WebLink.init) {

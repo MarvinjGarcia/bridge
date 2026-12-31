@@ -12,13 +12,15 @@ class MessageTest {
             Message.Pair("s", "n"), Message.Paired("n"), Message.Hello(1, "n"), Message.Battery(83, true),
             Message.Ring, Message.StopRing, Message.RingState(true), Message.Ping, Message.Pong, Message.Unpair,
             Message.Error("c"), Message.Push("i", 2, 5_000_000_000), Message.Push("i", 1), Message.Pull("i"),
-            Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.Received,
+            Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.File("a", 1, "Viaje/día 1"), Message.Received,
             Message.Cancel("i"), Message.Cancel("i", "no_space"),
             Message.Clip("a\n\"ñ\" 👋🏽 /"), Message.Clip("a", sensitive = true), Message.Copied,
             Message.Open("https://example.com/a?b=c#d"), Message.Opened,
             Message.Code("482913"), Message.Announce("i"), Message.Announce(), Message.Announcing(), Message.Announcing("p"),
             Message.Music(), Message.Music("Canción ñ", "a", playing = true, next = true, previous = true),
             Message.Music(playing = false), Message.Play, Message.Pause, Message.Next, Message.Previous,
+            Message.Knock(40_123, "AQID"), Message.Art("a1", "/9j/"), Message.Music("a", playing = true, art = "a1"),
+            Message.ClipOffer("i", 5), Message.ClipPush("i", 5),
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())
@@ -29,8 +31,15 @@ class MessageTest {
             """{"type":"music","title":"a","playing":false,"previous":true}""",
             Message.Music("a", playing = false, previous = true).toJson(),
         )
+        assertEquals("""{"type":"file","name":"a"}""", Message.File("a").toJson())
         assertEquals("""{"type":"next"}""", Message.Next.toJson())
         assertEquals("""{"type":"open","url":"https://example.com/"}""", Message.Open("https://example.com/").toJson())
+        assertEquals("""{"type":"knock","port":40123,"token":"AQID"}""", Message.Knock(40_123, "AQID").toJson())
+        assertEquals("Knock", Message.Knock(40_123, "AQID").toString())
+        assertEquals("""{"type":"art","id":"a1","jpeg":"/9j/"}""", Message.Art("a1", "/9j/").toJson())
+        assertEquals("""{"type":"clip_offer","id":"i","bytes":5}""", Message.ClipOffer("i", 5).toJson())
+        assertEquals("""{"type":"clip_push","id":"i","bytes":5}""", Message.ClipPush("i", 5).toJson())
+        assertEquals("""{"type":"music","playing":true,"art":"a1"}""", Message.Music(playing = true, art = "a1").toJson())
         // What plays is of the user, like what they copy.
         assertEquals("Music", Message.Music("a", "b", true).toString())
     }

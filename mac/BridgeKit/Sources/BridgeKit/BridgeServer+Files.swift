@@ -3,22 +3,34 @@ import Foundation
 /// Files travel in connections of their own, so the session keeps answering in the meantime.
 extension BridgeServer {
     private static let incomingLimit = 4
-    private static let countLimit = 10_000
+    /// The most files in a transfer, which is also what the phone accepts.
+    static let countLimit = 10_000
 
     // MARK: Actions
 
-    /// Offers the files to the phone, which comes for them at once.
-    public func send(_ files: [URL]) async {
-        guard let session, let first = files.first else { return }
-        let sizes = files.map { (try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0 }
-        let transfer = Transfer(
+    /// Offers the files to the phone, which comes for them at once. A folder goes with everything
+    /// it has inside.
+    public func send(_ items: [URL]) async {
+        guard session != nil, let first = items.first else { return }
+        // Looking inside a large folder takes a while, and the server has to go on answering.
+        let files = await Task.detached { Outgoing.inside(items, atMost: Self.countLimit) }.value
+        guard let session, files?.isEmpty != true else { return }
+        var transfer = Transfer(
             id: UUID().uuidString.lowercased(),
             direction: .outgoing,
-            count: files.count,
-            bytes: sizes.reduce(0, +),
+            count: files?.count ?? 0,
+            bytes: files?.reduce(0) { $0 + $1.size },
             name: first.lastPathComponent,
             state: .waiting
         )
+        guard let files else {
+            transfer.state = .failed(.tooMany)
+            var next = snapshot
+            next.transfers.removeAll { !$0.isActive }
+            next.transfers.append(transfer)
+            snapshot = next
+            return
+        }
         outbox[transfer.id] = files
         snapshot.transfers.append(transfer)
         do {
@@ -82,6 +94,22 @@ extension BridgeServer {
         await carry(id, over: link) { report in
             try await link.send(.go)
             try await FilePump.receive(count, into: inbox, from: link, report: report)
+        }
+    }
+
+    /// The phone brings an image for the clipboard. It does not show as a transfer: copying is not
+    /// something to keep an eye on.
+    func collectPicture(_ id: String, bytes: Int64, over link: Link) async {
+        guard !id.isEmpty, id.count <= 64, (1...Int64(Picture.limit)).contains(bytes), carriers[id] == nil else {
+            try? await link.send(.error(code: "refused"))
+            return
+        }
+        let copy = desk.copyImage
+        await carry(id, over: link) { report in
+            try await link.send(.go)
+            let image = try await FilePump.receiveOne(atMost: Picture.limit, from: link, report: report)
+            guard Picture.isOne(image), await copy(image) else { throw Transfer.Failure.cannotSave }
+            try await link.send(.received)
         }
     }
 

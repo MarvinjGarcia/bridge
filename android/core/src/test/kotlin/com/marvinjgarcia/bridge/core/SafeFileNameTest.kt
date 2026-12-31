@@ -23,6 +23,23 @@ class SafeFileNameTest {
     }
 
     @Test
+    fun `folders are harmless too`() {
+        mapOf(
+            "Viaje" to "Viaje",
+            "Viaje/día 1/fotos" to "Viaje/día 1/fotos",
+            "../../etc" to "etc",
+            "/etc//cron.d/" to "etc/cron.d",
+            "a/./../.ssh/b" to "a/ssh/b",
+            "a:b\\c/d\ne" to "a_b_c/d_e",
+            " a / b " to "a/b",
+            "evil\u202Ename" to "evil_name",
+        ).forEach { (path, expected) -> assertEquals(expected, safeFolder(path)) }
+        listOf(null, "", "/", "..", "./..//. ").forEach { assertEquals(null, safeFolder(it)) }
+        assertEquals(32, safeFolder("a/".repeat(100))!!.split('/').size)
+        assertTrue(safeFolder("ñ".repeat(300) + "/b")!!.substringBefore('/').toByteArray().size <= 240)
+    }
+
+    @Test
     fun `a long name keeps its extension`() {
         val name = safeFileName("ñ".repeat(300) + ".jpeg")
         assertTrue(name.toByteArray().size <= 240 && name.endsWith("ñ.jpeg"))

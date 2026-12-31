@@ -40,7 +40,7 @@ The QR code gives the phone the identity of the Mac, and the secret gives the Ma
 
 ## Session
 
-The first message from the phone is `pair` or `hello`, or `push` or `pull` in a connection for files. If an unknown phone sends any of the last three it gets the error `not_paired`, and the phone forgets the Mac.
+The first message from the phone is `pair` or `hello`, or `push`, `pull` or `clip_push` in a connection for files or for an image. If an unknown phone sends any of the last four it gets the error `not_paired`, and the phone forgets the Mac.
 
 | Message | Direction | Fields |
 |---|---|---|
@@ -54,28 +54,49 @@ The first message from the phone is `pair` or `hello`, or `push` or `pull` in a 
 | `ping` | Mac → phone | |
 | `pong` | phone → Mac | |
 | `unpair` | both | |
+| `knock` | phone → Mac | `port`, `token` |
 | `clip` | both | `text`, `sensitive` (optional) |
+| `clip_offer` | Mac → phone | `id`, `bytes` |
 | `code` | phone → Mac | `text` |
 | `open` | both | `url` |
 | `opened` | Mac → phone | |
 | `announce` | phone → Mac | `id` (optional) |
 | `announcing` | Mac → phone | `problem` (optional) |
 | `copied` | Mac → phone | |
-| `music` | phone → Mac | `title`, `artist`, `playing`, `next`, `previous`, all optional |
+| `music` | phone → Mac | `title`, `artist`, `playing`, `next`, `previous`, `art`, all optional |
+| `art` | phone → Mac | `id`, `jpeg` |
 | `play`, `pause`, `next`, `previous` | Mac → phone | |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
 | `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version`, `no_space`, `gone`, `refused` |
 
-The phone sends `battery`, `ring_state` and `music` right after `hello`, and again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
+The phone sends `knock`, `battery`, `ring_state` and `music` right after `hello`, and the last three again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
+
+## Coming back
+
+When the session breaks, the phone tries again after 1, 2, 5, 15 and 30 seconds, then after 1, 2 and 5 minutes, and from then on every 5 minutes. With the screen off, that could leave the Mac waiting for minutes after it wakes up. So the Mac can call the phone.
+
+The phone listens on a UDP port, and at the start of each session it sends `knock` with that `port` and a `token` it has just made up: 16 random bytes in base64url. The Mac keeps both, with the address the session came from, next to the key of the phone.
+
+Whenever the Mac has no session it sends that token to that address and port, as a datagram with nothing else in it: when it starts, when the network comes back, when it wakes up and when a session ends. It sends it six times, 0, 1, 2, 4, 8 and 15 seconds apart, and stops as soon as the phone connects.
+
+A phone that gets its token while it has no session tries to connect at once. A token is good for 12 tries, and each session brings a new one. If the phone believes it is connected, it sends a `pong` nobody asked for, at most every 30 seconds, which fails at once if the session is dead. Any other datagram is ignored, and the phone never answers one: all a stranger learns is that the port is open.
 
 ## Clipboard
 
 `clip` carries a text for the clipboard of the other device, 262,144 bytes of UTF-8 at most. A longer one is ignored. `sensitive` is true for a password or something like it, so that the other side does not show it nor keep it in a history.
 
 The Mac answers `copied` when the text is already in its clipboard, so that the phone can tell the user. The phone does not answer.
+
+An image does not fit in a message, so it travels like a file, in a connection of its own. It is a PNG or a JPEG of 33,554,432 bytes at most, and it is not saved in any folder.
+
+**From the Mac.** The Mac sends `clip_offer` in the session, with an `id` and its size in `bytes`. The phone opens a connection and sends `pull` with that `id`, gets one `file` with its pieces, and answers `received`. Only the last image offered can be pulled, for 20 seconds.
+
+**From the phone.** The phone opens a connection and sends `clip_push` with an `id` and the size in `bytes`. The Mac answers `go`, or the error `refused`. Then comes one `file` with its pieces, and the Mac answers `received` when the image is already in its clipboard. If what arrived is not an image it sends `cancel` in the session with the reason `cannot_save` and closes the connection.
+
+Whoever receives checks how the content starts and that the system can open it as an image, whatever its name says.
 
 ## Links
 
@@ -93,6 +114,8 @@ Android lets an app read those notifications only if the phone is linked with a 
 
 `music` says what is playing on the phone. `playing` tells whether it is playing or paused, and a `music` without it means that there is nothing to control. `title` and `artist` are missing when the app that plays does not give them. `next` and `previous` are true when that app can go to the next one and to the previous one.
 
+`art` names the cover of what is playing. The cover travels apart, once: before the first `music` that names it, the phone sends `art` with that `id` and the picture in `jpeg`, a JPEG in base64 of 262,144 bytes at most, which the phone makes 192 pixels wide. The `id` is 64 bytes long at most and changes when the picture does, so the same song paused and played again does not send it twice. The Mac keeps the last cover of the session, and shows it only with the `music` that names it. An `art` that is not a JPEG is ignored.
+
 The Mac shows 200 characters of each text at most. With `play`, `pause`, `next` and `previous` it presses a key of that player. They have no answer: if something changes, the phone sends `music` again.
 
 ## Files
@@ -103,9 +126,10 @@ Files travel in a connection of their own, so that a large one does not delay th
 
 **From the Mac.** The Mac sends `offer` in the session. The phone opens a connection and sends `pull` with the `id`. Then come the files, and at the end the phone answers `received`. An offer expires after 20 seconds, and after that `pull` gets the error `gone`.
 
-Each file is a message `file`, with `name` and `size`, followed by its content in pieces. A piece is a 4-byte big-endian length and that many bytes, 1,048,576 at most. A piece of length 0 is the end of the file. `size` and `bytes` are only for showing the progress, and are missing when some app does not know them.
+Each file is a message `file`, with `name` and `size`, followed by its content in pieces. A file that was inside a folder also has `folder`: the names of the folders it goes in, from the one that was sent down, with `/` between them. The Mac sends a folder with everything inside, except hidden files and links, and leaves out the folders that are empty. A piece is a 4-byte big-endian length and that many bytes, 1,048,576 at most. A piece of length 0 is the end of the file. `size` and `bytes` are only for showing the progress, and are missing when some app does not know them.
 
 - A file without its last piece is incomplete, and whoever receives it deletes it.
-- Whoever receives a name removes from it anything that could point to another folder or hide the file, and never replaces a file that exists.
+- Whoever receives a name removes from it anything that could point to another folder or hide the file, and never replaces a file that exists. Each name in `folder` gets the same treatment, so a folder can only go deeper into Downloads. If there is already a folder with the name of the one that arrives, the new one gets a number.
+- A transfer has 10,000 files at most. The Mac does not offer more, and says so.
 - To cancel, or if a side cannot go on, it sends `cancel` in the session and then closes the connection of the files. Without that message, a closed connection means that the network failed.
 - Either side closes a connection that has not moved in 30 seconds.

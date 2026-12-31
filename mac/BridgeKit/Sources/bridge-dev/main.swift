@@ -6,7 +6,7 @@ import Foundation
 //     swift run bridge-dev <folder> [port]
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
-// copy <text>, secret <text>, play, pause, next, previous, quit. What arrives is saved in <folder>/downloads.
+// copy <text>, secret <text>, play, pause, next, previous, knock, quit. What arrives is saved in <folder>/downloads.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -22,6 +22,10 @@ let server = BridgeServer(
     port: port,
     desk: Desk(
         copy: { print("clip sensitive=\($0.sensitive) \($0.text)") },
+        copyImage: {
+            print("image \($0.count) \($0.starts(with: [0xFF]) ? "jpeg" : "png")")
+            return true
+        },
         showCode: { print("code \($0)") },
         // From a terminal there is no Bluetooth. BRIDGE_PROBLEM is what it answers.
         announce: {
@@ -52,7 +56,8 @@ Task.detached {
         if snapshot.music != music {
             music = snapshot.music
             if let music {
-                let keys = "playing=\(music.playing) next=\(music.canSkipNext) previous=\(music.canSkipPrevious)"
+                var keys = "playing=\(music.playing) next=\(music.canSkipNext) previous=\(music.canSkipPrevious)"
+                if let cover = music.cover { keys += " cover=\(cover.count)" }
                 print("music \(keys) \"\(music.title ?? "")\" — \"\(music.artist ?? "")\"")
             } else {
                 print("music nothing")
@@ -70,6 +75,7 @@ while let command = readLine() {
     case "ring": Task.detached { await server.ring() }
     case "stop": await server.stopRinging()
     case "check": Task.detached { await server.checkConnection(quickly: true) }
+    case "knock": await server.knock()
     case "unpair": await server.unpair()
     case "cancel": await server.cancelEverything()
     case "quit": exit(0)
@@ -79,6 +85,12 @@ while let command = readLine() {
     case let copy where copy.hasPrefix("copy "): await server.share(Clip(text: String(copy.dropFirst(5))))
     case let copy where copy.hasPrefix("secret "):
         await server.share(Clip(text: String(copy.dropFirst(7)), sensitive: true))
+    case let image where image.hasPrefix("image "):
+        if let image = try? Data(contentsOf: URL(filePath: String(image.dropFirst(6)))) {
+            Task.detached { await server.share(image: image) }
+        } else {
+            print("no such image")
+        }
     case let page where page.hasPrefix("open "):
         if let page = WebLink(String(page.dropFirst(5))) { await server.open(page) } else { print("not a web page") }
     case let key where MusicKey(rawValue: key) != nil: await server.press(MusicKey(rawValue: key)!)

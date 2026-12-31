@@ -69,7 +69,7 @@ sealed interface Message {
 
     @Serializable
     @SerialName("file")
-    data class File(val name: String, val size: Long? = null) : Message
+    data class File(val name: String, val size: Long? = null, val folder: String? = null) : Message
 
     @Serializable
     @SerialName("received")
@@ -98,6 +98,16 @@ sealed interface Message {
     @Serializable
     @SerialName("copied")
     data object Copied : Message
+
+    /** An image that was copied on the Mac. The phone goes for it with [Pull], as for a file. */
+    @Serializable
+    @SerialName("clip_offer")
+    data class ClipOffer(val id: String, val bytes: Long) : Message
+
+    /** An image for the clipboard of the Mac. It opens a connection of its own, like [Push]. */
+    @Serializable
+    @SerialName("clip_push")
+    data class ClipPush(val id: String, val bytes: Long) : Message
 
     /** A one-time code that arrived in a notification. */
     @Serializable
@@ -129,6 +139,14 @@ sealed interface Message {
     @SerialName("announcing")
     data class Announcing(val problem: String? = null) : Message
 
+    /** Where this phone listens for a knock of the Mac, and what the knock has to say. */
+    @Serializable
+    @SerialName("knock")
+    data class Knock(val port: Int, val token: String) : Message {
+        /** The token is only for the Mac. */
+        override fun toString() = "Knock"
+    }
+
     /**
      * What is playing on the phone. Without `playing` there is nothing to control. `next` and
      * `previous` say whether the app that plays it can go to the next one and to the previous one.
@@ -141,9 +159,18 @@ sealed interface Message {
         val playing: Boolean? = null,
         val next: Boolean = false,
         val previous: Boolean = false,
+        /** The name of its cover, which travels apart in an [Art], and only once. */
+        val art: String? = null,
     ) : Message {
         /** What the user listens to must not end up in a log. */
         override fun toString() = "Music"
+    }
+
+    /** The cover that a [Music] names: a small JPEG in base64. Its name changes when the picture does. */
+    @Serializable
+    @SerialName("art")
+    data class Art(val id: String, val jpeg: String) : Message {
+        override fun toString() = "Art"
     }
 
     /** The keys of the player of the phone that the Mac can press. */

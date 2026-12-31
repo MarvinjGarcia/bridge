@@ -762,6 +762,16 @@
         }
       }
     },
+    "There are more than 10,000 files. Compress the folder first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay más de 10 000 archivos. Comprime la carpeta primero."
+          }
+        }
+      }
+    },
     "There is not enough space on the phone." : {
       "localizations" : {
         "es" : {

@@ -120,33 +120,52 @@ internal fun ClipboardPage(state: UiState, actions: Actions, back: () -> Unit) {
                 text = stringResource(R.string.clipboard_from_mac_text, name),
             )
         }
+        // Sharing goes first: it is where people look, and the only way that also serves an image
+        // without copying it before.
         Label(stringResource(R.string.clipboard_to_mac), Modifier.arrive(4))
         Panel(Modifier.arrive(5)) {
             Item(
-                stringResource(R.string.clipboard_way_here_title),
+                stringResource(R.string.clipboard_way_share_title),
+                icon = R.drawable.ic_share,
+                text = stringResource(R.string.clipboard_way_share_text),
+            )
+            Line()
+            Item(
+                stringResource(R.string.clipboard_way_after_title),
                 icon = R.drawable.ic_copy_to_mac,
-                text = stringResource(R.string.clipboard_way_here_text),
-            ) { Pill(stringResource(R.string.send), actions.sendCopied) }
+                text = stringResource(R.string.clipboard_way_after_text),
+            )
             Line()
             Item(
                 stringResource(R.string.clipboard_way_select_title),
                 icon = R.drawable.ic_more,
                 text = stringResource(R.string.clipboard_way_select_text, name),
             )
-            Line()
-            Item(stringResource(R.string.way_share_title), icon = R.drawable.ic_share, text = stringResource(R.string.way_share_text))
+        }
+        Footnote(R.drawable.ic_info, stringResource(R.string.clipboard_why), Modifier.arrive(6))
+        Label(stringResource(R.string.clipboard_shortcuts), Modifier.arrive(7))
+        Panel(Modifier.arrive(8)) {
+            Item(
+                stringResource(R.string.clipboard_way_here_title),
+                icon = R.drawable.ic_send,
+                text = stringResource(R.string.clipboard_way_here_text),
+            ) { Pill(stringResource(R.string.send), actions.sendCopied) }
             Line()
             Item(
                 stringResource(R.string.clipboard_way_tile_title),
                 icon = R.drawable.ic_tile,
                 text = stringResource(
-                    if (state.tile == UiState.Tile.BY_HAND) R.string.clipboard_way_tile_by_hand else R.string.clipboard_way_tile_text
+                    when (state.tile) {
+                        UiState.Tile.BY_HAND -> R.string.clipboard_way_tile_by_hand
+                        UiState.Tile.CAN_ADD -> R.string.clipboard_way_tile_text
+                        // Android puts a new button after all the others, where it is easy to miss.
+                        UiState.Tile.ADDED -> R.string.clipboard_way_tile_added
+                    }
                 ),
             ) { TileState(state.tile, actions.addTile) }
         }
-        Footnote(R.drawable.ic_info, stringResource(R.string.clipboard_why), Modifier.arrive(6))
-        Label(stringResource(R.string.links_label), Modifier.arrive(7))
-        Panel(Modifier.arrive(8)) {
+        Label(stringResource(R.string.links_label), Modifier.arrive(9))
+        Panel(Modifier.arrive(10)) {
             Item(
                 stringResource(R.string.links_to_mac_title),
                 icon = R.drawable.ic_laptop,

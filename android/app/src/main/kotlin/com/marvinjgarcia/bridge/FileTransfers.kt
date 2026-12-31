@@ -64,8 +64,8 @@ class FileTransfers(private val context: Context, private val controller: Bridge
     private val downloads = Downloads(context)
     private val links = ConcurrentHashMap<String, MacLink>()
 
-    /** Sends the files and returns when it is over, for better or worse. */
-    suspend fun send(uris: List<Uri>) = withContext(Dispatchers.IO) {
+    /** Sends the files and returns when it is over, for better or worse: whether they arrived. */
+    suspend fun send(uris: List<Uri>): Boolean = withContext(Dispatchers.IO) {
         val files = uris.map { context.contentResolver.describe(it) }
         val sizes = files.mapNotNull { it.size }
         val transfer = Transfer(
@@ -77,6 +77,7 @@ class FileTransfers(private val context: Context, private val controller: Bridge
         )
         _transfers.update { it + transfer }
         carry(transfer.id) { link, listener -> link.push(transfer.id, files, listener) }
+        transfers.value.any { it.id == transfer.id && it.state == Transfer.State.DONE }
     }
 
     /** Goes for the files that the Mac offers. */
@@ -89,9 +90,15 @@ class FileTransfers(private val context: Context, private val controller: Bridge
             finish(offer.id, Transfer.State.NO_SPACE)
             return@withContext
         }
+        // Each folder that comes gets a name that is free, the same one for all its files.
+        val folders = mutableMapOf<String, String>()
         carry(offer.id) { link, listener ->
-            link.pull(offer, listener) { name ->
-                downloads.create(name) { uri -> change(offer.id) { it.copy(saved = it.saved + uri) } }
+            link.pull(offer, listener) { name, folder ->
+                val place = folder?.let {
+                    val first = it.substringBefore('/')
+                    folders.getOrPut(first) { downloads.newFolder(first) } + it.removePrefix(first)
+                }
+                downloads.create(name, place) { uri -> change(offer.id) { it.copy(saved = it.saved + uri) } }
             }
         }
     }

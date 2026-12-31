@@ -350,10 +350,24 @@ private struct MusicView: View {
     let press: (MusicKey) -> Void
 
     var body: some View {
+        let cover = music.cover.flatMap(Covers.picture)
         HStack(spacing: 2) {
-            Bars(moving: music.playing && watched)
-                .frame(width: 18, height: 16)
-                .padding(.trailing, 8)
+            if let cover {
+                // The cover says what plays better than the bars, and dims while it does not.
+                Image(nsImage: cover)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 32, height: 32)
+                    .clipShape(.rect(cornerRadius: 7, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
+                    .opacity(music.playing ? 1 : 0.55)
+                    .padding(.trailing, 8)
+                    .accessibilityHidden(true)
+            } else {
+                Bars(moving: music.playing && watched)
+                    .frame(width: 18, height: 16)
+                    .padding(.trailing, 8)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 if let title = music.title {
                     Text(verbatim: title).fontWeight(.medium).lineLimit(1).help(Text(verbatim: title))
@@ -375,9 +389,10 @@ private struct MusicView: View {
             }
             key(.next, symbol: "forward.fill", label: "Next").disabled(!music.canSkipNext)
         }
-        .padding(.leading, 12)
+        .padding(.leading, cover == nil ? 12 : 8)
         .padding(.trailing, 6)
-        .padding(.vertical, 8)
+        // One point less with the cover, which is taller than the two lines, so the card stays as it is.
+        .padding(.vertical, cover == nil ? 8 : 7)
         .background(Palette.card, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
@@ -390,6 +405,20 @@ private struct MusicView: View {
         .buttonStyle(IconKeyStyle())
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// The picture of a cover. There is one at a time, and the menu is drawn again for many other
+/// reasons, so the last one is kept.
+@MainActor
+private enum Covers {
+    private static var last: (jpeg: Data, picture: NSImage?)?
+
+    static func picture(_ jpeg: Data) -> NSImage? {
+        if let last, last.jpeg == jpeg { return last.picture }
+        let picture = NSImage(data: jpeg).flatMap { $0.isValid && $0.size.width > 0 ? $0 : nil }
+        last = (jpeg, picture)
+        return picture
     }
 }
 

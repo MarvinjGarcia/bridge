@@ -4,6 +4,8 @@ import Foundation
 public struct Desk: Sendable {
     /// Puts a text in the clipboard.
     var copy: @Sendable (Clip) async -> Void
+    /// Puts an image in the clipboard, as a PNG or a JPEG. Returns whether it could.
+    var copyImage: @Sendable (Data) async -> Bool
     /// Shows a one-time code that arrived at the phone.
     var showCode: @Sendable (String) async -> Void
     /// Makes this Mac visible over Bluetooth with that identifier, or hides it if there is none.
@@ -14,11 +16,13 @@ public struct Desk: Sendable {
 
     public init(
         copy: @escaping @Sendable (Clip) async -> Void,
+        copyImage: @escaping @Sendable (Data) async -> Bool,
         showCode: @escaping @Sendable (String) async -> Void,
         announce: @escaping @Sendable (UUID?) async -> String?,
         open: @escaping @Sendable (URL) async -> Bool
     ) {
         self.copy = copy
+        self.copyImage = copyImage
         self.showCode = showCode
         self.announce = announce
         self.open = open

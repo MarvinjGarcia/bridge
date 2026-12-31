@@ -135,6 +135,50 @@ import Testing
         try await mac.wait { $0.transfers.first?.state == .done && $0.transfers.first?.progress == 1 }
     }
 
+    @Test func aFolderTravelsWithEverythingInside() async throws {
+        let (mac, phone, offer, session) = try await paired()
+        defer { session.close() }
+        // The accent goes as a separate character, as the Finder writes it.
+        let trip = mac.folder.appending(path: "Viaje a Leo\u{301}n")
+        let files = FileManager.default
+        try files.createDirectory(at: trip.appending(path: "día 1/fotos"), withIntermediateDirectories: true)
+        try files.createDirectory(at: trip.appending(path: "empty"), withIntermediateDirectories: true)
+        try Data("a".utf8).write(to: trip.appending(path: "notes.txt"))
+        try Self.photo.write(to: trip.appending(path: "día 1/fotos/one.jpg"))
+        try Data("secret".utf8).write(to: trip.appending(path: ".hidden"))
+        try files.createSymbolicLink(at: trip.appending(path: "link.txt"), withDestinationURL: mac.folder.appending(path: "bridge.json"))
+        let loose = try mac.file("loose.txt", Data("b".utf8))
+
+        let sending = Task { await mac.server.send([trip, loose]) }
+        defer { sending.cancel() }
+        guard case .offer(let id, 3, let bytes) = try await session.receive() else { throw LinkError.closed }
+        #expect(bytes == Int64(Self.photo.count) + 2)
+        #expect(try await mac.wait { !$0.transfers.isEmpty }.transfers.first?.name == trip.lastPathComponent)
+
+        let link = try await phone.connect(to: offer)
+        try await link.send(.pull(id: id))
+        // Where each one goes. The loose file goes nowhere in particular.
+        var arrived: [String: String] = [:]
+        for _ in 0..<3 {
+            let file = try await phone.readInFolder(from: link)
+            arrived[file.name] = file.folder ?? "-"
+        }
+        try await link.send(.received)
+        #expect(arrived == ["notes.txt": "Viaje a León", "one.jpg": "Viaje a León/día 1/fotos", "loose.txt": "-"])
+        #expect(arrived["notes.txt"]?.unicodeScalars.count == "Viaje a León".unicodeScalars.count)
+        try await mac.wait { $0.transfers.first?.state == .done }
+    }
+
+    @Test func aFolderWithTooManyFilesDoesNotLeave() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)/many")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["a", "b", "c"] { try Data().write(to: folder.appending(path: name)) }
+        #expect(Outgoing.inside([folder], atMost: 3)?.count == 3)
+        #expect(Outgoing.inside([folder], atMost: 2) == nil)
+        #expect(Outgoing.inside([folder.appending(path: "a"), folder.appending(path: "b")], atMost: 1) == nil)
+        #expect(Outgoing.inside([], atMost: 1) == [])
+    }
+
     @Test func anOfferNobodyAnswersExpires() async throws {
         var timing = BridgeServer.Timing()
         timing.offerAnswer = .milliseconds(200)
@@ -259,14 +303,19 @@ private extension FakePhone {
     }
 
     func read(from link: Link) async throws -> (name: String, content: Data) {
-        guard case .file(let name, _) = try await link.receive() else { throw LinkError.closed }
+        let file = try await readInFolder(from: link)
+        return (file.name, file.content)
+    }
+
+    func readInFolder(from link: Link) async throws -> (name: String, folder: String?, content: Data) {
+        guard case .file(let name, _, let folder) = try await link.receive() else { throw LinkError.closed }
         var content = Data()
         while let chunk = try await link.receiveChunk() { content += chunk }
-        return (name, content)
+        return (name, folder, content)
     }
 }
 
-private extension Mac {
+extension Mac {
     func file(_ name: String, _ content: Data) throws -> URL {
         let place = folder.appending(path: name)
         try content.write(to: place)

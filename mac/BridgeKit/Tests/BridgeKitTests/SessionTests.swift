@@ -158,6 +158,7 @@ import Testing
             .ping, .pong, .unpair, .error(code: "c"),
             .push(id: "i", count: 2, bytes: 5_000_000_000), .push(id: "i", count: 1, bytes: nil), .pull(id: "i"),
             .offer(id: "i", count: 1, bytes: 0), .go, .file(name: "ñ.txt", size: 3), .file(name: "a", size: nil),
+            .file(name: "a", size: 1, folder: "Viaje/día 1"),
             .received, .cancel(id: "i", reason: nil), .cancel(id: "i", reason: "no_space"),
             .clip(Clip(text: "a\n\"ñ\" 👋🏽 /")), .clip(Clip(text: "a", sensitive: true)), .copied,
             .code("482913"), .announce(id: UUID()), .announce(id: nil), .announcing(problem: nil), .announcing(problem: "p"),

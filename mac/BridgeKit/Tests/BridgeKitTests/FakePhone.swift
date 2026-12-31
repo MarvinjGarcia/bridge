@@ -50,6 +50,7 @@ final class Mac: Sendable {
     private let watcher: Watcher
     /// What came from the phone.
     let clips: AsyncStream<Clip>
+    let images: AsyncStream<Data>
     let codes: AsyncStream<String>
     let announcements: AsyncStream<UUID?>
     let pages: AsyncStream<URL>
@@ -59,6 +60,8 @@ final class Mac: Sendable {
         self.folder = folder
         let (clips, publish) = AsyncStream.makeStream(of: Clip.self)
         self.clips = clips
+        let (images, publishImage) = AsyncStream.makeStream(of: Data.self)
+        self.images = images
         let (codes, publishCode) = AsyncStream.makeStream(of: String.self)
         self.codes = codes
         let (announcements, publishAnnouncement) = AsyncStream.makeStream(of: UUID?.self)
@@ -69,6 +72,11 @@ final class Mac: Sendable {
                               downloads: folder.appending(path: "downloads"), port: 0, timing: timing,
                               desk: Desk(
                                   copy: { publish.yield($0) },
+                                  // As a Mac that cannot draw that image would do.
+                                  copyImage: {
+                                      publishImage.yield($0)
+                                      return $0.count != 13
+                                  },
                                   showCode: { publishCode.yield($0) },
                                   announce: {
                                       publishAnnouncement.yield($0)

@@ -76,6 +76,7 @@ extension Transfer {
             incoming ? Text("There is not enough space on this Mac.") : Text("There is not enough space on the phone.")
         case .failed(.cannotRead):
             incoming ? Text("The phone could not read the file.") : Text("The file could not be read.")
+        case .failed(.tooMany): Text("There are more than 10,000 files. Compress the folder first.")
         case .failed(.cannotSave):
             incoming ? Text("The file could not be saved in Downloads.") : Text("The phone could not save the file.")
         }

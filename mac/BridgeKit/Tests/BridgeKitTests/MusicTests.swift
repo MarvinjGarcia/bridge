@@ -48,6 +48,53 @@ import Testing
         #expect(try await mac.wait { $0.connection == .offline }.music == nil)
     }
 
+    @Test(.timeLimit(.minutes(1))) func theCoverComesWithTheMusic() async throws {
+        let mac = try await Mac()
+        let link = try await FakePhone().pair(with: mac.offer())
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])
+        // It travels before the music that names it.
+        try await link.send(.art(id: "a1", jpeg: jpeg))
+        try await link.send(.music(Music(title: "a", playing: true, art: "a1")))
+        try await mac.wait { $0.music == Music(title: "a", playing: true, art: "a1", cover: jpeg) }
+
+        // The same song, paused: the cover does not travel again.
+        try await link.send(.music(Music(title: "a", playing: false, art: "a1")))
+        try await mac.wait { $0.music == Music(title: "a", playing: false, art: "a1", cover: jpeg) }
+
+        // Another song, of which the cover is late, and one without a cover.
+        try await link.send(.music(Music(title: "b", playing: true, art: "b2")))
+        try await mac.wait { $0.music == Music(title: "b", playing: true, art: "b2") }
+        let other = Data([0xFF, 0xD8, 0xFF, 0xE1, 9])
+        try await link.send(.art(id: "b2", jpeg: other))
+        try await mac.wait { $0.music?.cover == other }
+        try await link.send(.music(Music(title: "c", playing: true)))
+        try await mac.wait { $0.music == Music(title: "c", playing: true) }
+
+        // What the phone says is the picture is not put there by the phone itself.
+        try await link.send(.music(Music(title: "d", playing: true, art: "zz", cover: jpeg)))
+        try await mac.wait { $0.music == Music(title: "d", playing: true, art: "zz") }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func whatIsNotACoverIsNotShown() async throws {
+        let mac = try await Mac()
+        let link = try await FakePhone().pair(with: mac.offer())
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1])
+        #expect(Cover(id: "a", jpeg: jpeg) != nil)
+        #expect(Cover(id: "", jpeg: jpeg) == nil)
+        #expect(Cover(id: String(repeating: "a", count: 65), jpeg: jpeg) == nil)
+        #expect(Cover(id: "a", jpeg: Data("<svg onload=alert(1)>".utf8)) == nil)
+        #expect(Cover(id: "a", jpeg: Data([0x89, 0x50, 0x4E, 0x47])) == nil)
+        #expect(Cover(id: "a", jpeg: Data()) == nil)
+        #expect(Cover(id: "a", jpeg: jpeg + Data(count: Cover.limit)) == nil)
+
+        try await link.send(.art(id: "png", jpeg: Data([0x89, 0x50, 0x4E, 0x47])))
+        try await link.send(.music(Music(title: "a", playing: true, art: "png")))
+        try await mac.wait { $0.music == Music(title: "a", playing: true, art: "png") }
+        // And the session goes on.
+        try await link.send(.battery(level: 40, charging: false))
+        try await mac.wait { $0.battery?.level == 40 }
+    }
+
     @Test func theMessagesAreTheOnesOfTheProtocol() throws {
         func decode(_ json: String) throws -> Message { try JSONDecoder().decode(Message.self, from: Data(json.utf8)) }
         func encode(_ message: Message) throws -> String {
@@ -65,5 +112,11 @@ import Testing
         #expect(try encode(.music(Music(title: "a", playing: false, canSkipPrevious: true)))
             == #"{"playing":false,"previous":true,"title":"a","type":"music"}"#)
         #expect(try encode(.press(.next)) == #"{"type":"next"}"#)
+        #expect(try decode(#"{"type":"music","playing":true,"art":"a1"}"#) == .music(Music(playing: true, art: "a1")))
+        #expect(try decode(#"{"type":"art","id":"a1","jpeg":"/9j/"}"#) == .art(id: "a1", jpeg: Data([0xFF, 0xD8, 0xFF])))
+        #expect(try decode(#"{"type":"art","id":"a1","jpeg":"not base64!"}"#) == .unknown(type: "art"))
+        #expect(try decode(#"{"type":"art","id":"a1"}"#) == .unknown(type: "art"))
+        #expect(try encode(.art(id: "a1", jpeg: Data([0xFF, 0xD8, 0xFF]))) == #"{"id":"a1","jpeg":"\/9j\/","type":"art"}"#)
+        #expect(try encode(.music(Music(playing: true, art: "a1"))) == #"{"art":"a1","playing":true,"type":"music"}"#)
     }
 }

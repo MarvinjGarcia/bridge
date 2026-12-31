@@ -126,5 +126,16 @@
         <receiver
             android:name=".StopRingingReceiver"
             android:exported="false" />
+
+        <!-- Lends the image that came from the Mac to the app where the user pastes it. Nothing else. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/clipboard_paths" />
+        </provider>
     </application>
 </manifest>

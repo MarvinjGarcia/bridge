@@ -10,10 +10,19 @@ enum FilePump {
 
     typealias Report = @Sendable (Event) async -> Void
 
-    static func send(_ files: [URL], over link: Link, report: @escaping Report) async throws {
+    static func send(_ files: [Outgoing], over link: Link, report: @escaping Report) async throws {
         var meter = Meter(report: report)
         for file in files {
-            let input = try reading { try FileHandle(forReadingFrom: file) }
+            if let content = file.content {
+                try await link.send(.file(name: file.url.lastPathComponent, size: file.size))
+                for start in stride(from: 0, to: content.count, by: Link.chunk) {
+                    try await link.send(chunk: content[start..<min(start + Link.chunk, content.count)])
+                    await meter.add(min(Link.chunk, content.count - start))
+                }
+                try await link.send(chunk: Data())
+                continue
+            }
+            let input = try reading { try FileHandle(forReadingFrom: file.url) }
             defer { try? input.close() }
             let size = try reading {
                 let end = try input.seekToEnd()
@@ -21,9 +30,9 @@ enum FilePump {
                 return Int64(end)
             }
             // macOS may keep accents as separate characters, which looks wrong on other systems.
-            let name = file.lastPathComponent.precomposedStringWithCanonicalMapping
+            let name = file.url.lastPathComponent.precomposedStringWithCanonicalMapping
             await report(.started(name: name))
-            try await link.send(.file(name: name, size: size))
+            try await link.send(.file(name: name, size: size, folder: file.folder))
             while let data = try reading({ try input.read(upToCount: Link.chunk) }), !data.isEmpty {
                 try await link.send(chunk: data)
                 await meter.add(data.count)
@@ -37,7 +46,8 @@ enum FilePump {
     static func receive(_ count: Int, into inbox: Inbox, from link: Link, report: @escaping Report) async throws {
         var meter = Meter(report: report)
         for _ in 0..<count {
-            guard case .file(let name, _) = try await link.receive() else { throw Transfer.Failure.interrupted }
+            // The phone has no way to send a folder, so here every file goes to the same place.
+            guard case .file(let name, _, _) = try await link.receive() else { throw Transfer.Failure.interrupted }
             await report(.started(name: Inbox.safeName(name)))
             let (draft, output) = try saving { try inbox.newDraft() }
             do {
@@ -58,6 +68,18 @@ enum FilePump {
         }
         await meter.flush()
         try await link.send(.received)
+    }
+
+    /// One file that stays in memory, for the clipboard. More than the limit ends it.
+    static func receiveOne(atMost limit: Int, from link: Link, report: @escaping Report) async throws -> Data {
+        guard case .file = try await link.receive() else { throw Transfer.Failure.interrupted }
+        var content = Data()
+        while let data = try await link.receiveChunk() {
+            guard content.count + data.count <= limit else { throw Transfer.Failure.interrupted }
+            content.append(data)
+            await report(.moved(Int64(data.count)))
+        }
+        return content
     }
 
     private static func reading<T>(_ work: () throws -> T) throws -> T {

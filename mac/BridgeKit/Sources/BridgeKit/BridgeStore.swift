@@ -15,6 +15,7 @@ public struct BridgeStore: Sendable {
         var privateKey: Data
         var certificate: Data
         var phone: PairedPhone?
+        var door: Door?
     }
 
     let folder: URL
@@ -27,21 +28,22 @@ public struct BridgeStore: Sendable {
 
     /// Reads the file, or creates it with a new identity. It throws if the file is damaged, because
     /// replacing it would silently undo the pairing.
-    func load() throws -> (identity: DeviceIdentity, phone: PairedPhone?) {
+    func load() throws -> (identity: DeviceIdentity, phone: PairedPhone?, door: Door?) {
         guard FileManager.default.fileExists(atPath: file.path) else {
             let identity = try DeviceIdentity.generate()
             try save(identity: identity, phone: nil)
-            return (identity, nil)
+            return (identity, nil, nil)
         }
         let contents = try JSONDecoder().decode(Contents.self, from: Data(contentsOf: file))
         let identity = DeviceIdentity(
             privateKey: try P256.Signing.PrivateKey(rawRepresentation: contents.privateKey),
             certificateDER: contents.certificate
         )
-        return (identity, contents.phone)
+        return (identity, contents.phone, contents.phone == nil ? nil : contents.door)
     }
 
-    func save(identity: DeviceIdentity, phone: PairedPhone?) throws {
+    /// The door belongs to the phone: without one there is none.
+    func save(identity: DeviceIdentity, phone: PairedPhone?, door: Door? = nil) throws {
         let files = FileManager.default
         try files.createDirectory(
             at: file.deletingLastPathComponent(),
@@ -51,7 +53,8 @@ public struct BridgeStore: Sendable {
         let contents = Contents(
             privateKey: identity.privateKey.rawRepresentation,
             certificate: identity.certificateDER,
-            phone: phone
+            phone: phone,
+            door: phone == nil ? nil : door
         )
         // The new file is born private, and replaces the old one in a single step.
         let draft = file.appendingPathExtension("new")

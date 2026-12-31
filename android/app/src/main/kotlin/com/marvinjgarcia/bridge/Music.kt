@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -56,9 +57,12 @@ class Music(private val context: Context, private val controller: BridgeControll
     /** What the Mac sees now, for the screen of the phone. Null while nobody tells the Mac. */
     val shown: StateFlow<Message.Music?> = _shown.asStateFlow()
 
-    /** The player the Mac sees now. */
+    /** The player the Mac sees now, and its cover. */
     @Volatile
     private var chosen: MediaController? = null
+
+    @Volatile
+    private var cover: Cover? = null
 
     init {
         refresh()
@@ -80,9 +84,25 @@ class Music(private val context: Context, private val controller: BridgeControll
         refresh()
     }
 
-    /** What is playing now and each time it changes, for as long as someone collects it. */
+    /**
+     * What is playing now and each time it changes, for as long as someone collects it. A cover goes
+     * just before the first music that names it, and not again while it is the same one.
+     */
+    fun changes(): Flow<Message> = flow {
+        var sent: String? = null
+        music().collect { music ->
+            val cover = cover?.takeIf { it.id == music.art }
+            if (cover != null && cover.id != sent) {
+                emit(Message.Art(cover.id, cover.jpeg))
+                sent = cover.id
+            }
+            // Without its picture the name is of no use to the Mac.
+            emit(if (cover == null) music.copy(art = null) else music)
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    fun changes(): Flow<Message.Music> = state
+    private fun music(): Flow<Message.Music> = state
         .map { it.wanted && it.allowed }
         .distinctUntilChanged()
         .flatMapLatest { if (it) watch() else flowOf(Message.Music()) }
@@ -114,6 +134,7 @@ class Music(private val context: Context, private val controller: BridgeControll
             // Android puts first the one that would get the keys of some headphones.
             val player = players.firstOrNull { it.playing } ?: players.firstOrNull { it.title != null }
             chosen = player?.controller
+            cover = player?.cover
             trySend(player?.toMessage() ?: Message.Music())
         }
 
@@ -138,6 +159,7 @@ class Music(private val context: Context, private val controller: BridgeControll
             sessions.removeOnActiveSessionsChangedListener(listener)
             players.forEach(Player::close)
             chosen = null
+            cover = null
         }
     }.conflate().flowOn(Dispatchers.Main)
 
@@ -146,6 +168,7 @@ class Music(private val context: Context, private val controller: BridgeControll
         MediaController.Callback() {
         var title: String? = null
         var artist: String? = null
+        var cover: Cover? = null
         var playing = false
         var actions = 0L
 
@@ -172,6 +195,7 @@ class Music(private val context: Context, private val controller: BridgeControll
             val description = metadata?.description
             title = description?.title.clean()
             artist = description?.subtitle.clean()
+            cover = description?.iconBitmap?.let(Cover::of)
         }
 
         private fun read(state: PlaybackState?) {
@@ -185,6 +209,7 @@ class Music(private val context: Context, private val controller: BridgeControll
             playing = playing,
             next = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L,
             previous = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L,
+            art = cover?.id,
         )
     }
 
