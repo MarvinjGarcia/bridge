@@ -23,6 +23,8 @@ final class BridgeModel {
     private(set) var canReadClipboard = true
     /// macOS does not let the app notify, so codes and received files go unnoticed.
     private(set) var notificationsDenied: Bool
+    /// Called once, with the first thing the server knows: whether there is a phone.
+    @ObservationIgnored var whenReady: ((BridgeSnapshot.Connection) -> Void)?
 
     /// Until it has a server it shows a fixed state, which is enough for previews.
     init(snapshot: BridgeSnapshot = .init(), notificationsDenied: Bool = false) {
@@ -65,6 +67,10 @@ final class BridgeModel {
     private func show(_ new: BridgeSnapshot) {
         let old = snapshot
         snapshot = new
+        if new.connection != .starting, let ready = whenReady {
+            whenReady = nil
+            ready(new.connection)
+        }
         menuBarDrop?.attach()
         if new.connection != old.connection { watchClipboard() }
         notifier?.transfersChanged(from: old.transfers, to: new.transfers, phone: new.phoneName ?? "Android")

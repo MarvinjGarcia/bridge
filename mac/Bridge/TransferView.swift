@@ -11,18 +11,22 @@ struct TransferView: View {
     private var incoming: Bool { transfer.direction == .incoming }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: incoming ? "arrow.down.circle" : "arrow.up.circle")
-                .foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: incoming ? "arrow.down" : "arrow.up")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(transfer.hasFailed ? Palette.danger : Palette.accent)
+                .frame(width: 24, height: 24)
+                .background(Palette.key, in: .circle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                transfer.title.lineLimit(1).truncationMode(.middle)
+                transfer.title.fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 if transfer.isActive {
                     ProgressView(value: transfer.state == .moving ? transfer.progress : nil)
                         .progressViewStyle(.linear)
                 }
                 transfer.status
-                    .foregroundStyle(transfer.hasFailed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .font(.subheadline)
+                    .foregroundStyle(transfer.hasFailed ? Palette.danger : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -36,13 +40,16 @@ struct TransferView: View {
             }
         }
         .font(.callout)
+        .card(padding: 10)
     }
 
     private func button(_ title: LocalizedStringKey, _ symbol: String, _ action: @escaping () -> Void) -> some View {
-        Button(title, systemImage: symbol, action: action)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help(title)
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+        }
+        .buttonStyle(IconKeyStyle())
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 

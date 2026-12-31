@@ -9,17 +9,17 @@ struct PairingCodeView: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("Scan this code with the app on your phone")
-                .font(.headline)
+                .font(.system(size: 14, weight: .semibold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if let code = Self.image(for: offer.url.absoluteString) {
                 Image(decorative: code, scale: 1)
                     .interpolation(.none)
                     .resizable()
-                    .frame(width: 216, height: 216)
+                    .frame(width: 208, height: 208)
                     // Readers need a light margin around the code, also in dark mode.
-                    .padding(16)
-                    .background(.white, in: .rect(cornerRadius: 12))
+                    .padding(14)
+                    .background(.white, in: .rect(cornerRadius: 12, style: .continuous))
                     .accessibilityLabel("Pairing code")
             }
             HStack {

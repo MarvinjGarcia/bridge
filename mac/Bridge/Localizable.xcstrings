@@ -2,12 +2,42 @@
   "sourceLanguage" : "en",
   "version" : "1.0",
   "strings" : {
+    "%@ is free software, under the MIT License." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es software libre, con licencia MIT."
+          }
+        }
+      }
+    },
+    "%@ lives in the menu bar, at the top of the screen. From there you ring the phone and send it files." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vive en la barra de menú, arriba en la pantalla. Desde ahí haces sonar el teléfono y le envías archivos."
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ de %2$@"
+          }
+        }
+      }
+    },
+    "%@ works only while it is open." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ solo funciona mientras está abierta."
           }
         }
       }
@@ -32,6 +62,16 @@
         }
       }
     },
+    "About" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de"
+          }
+        }
+      }
+    },
     "Allow access to the local network in System Settings → Privacy & Security → Local Network." : {
       "localizations" : {
         "es" : {
@@ -48,6 +88,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Batería"
+          }
+        }
+      }
+    },
+    "Battery in the menu bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería en la barra de menú"
           }
         }
       }
@@ -132,12 +182,32 @@
         }
       }
     },
+    "Developed by" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrollado por"
+          }
+        }
+      }
+    },
     "Dismiss" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar"
+          }
+        }
+      }
+    },
+    "Everything travels straight from your phone to your Mac over your Wi-Fi network, encrypted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo viaja directo de tu teléfono a tu Mac por tu red wifi, cifrado."
           }
         }
       }
@@ -152,12 +222,82 @@
         }
       }
     },
+    "From your music, only the title and the artist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tu música, solo el título y el artista."
+          }
+        }
+      }
+    },
+    "From your notifications only the code leaves, and only if you turn the codes on." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tus notificaciones sale solo el código, y solo si activas los códigos."
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "Got it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendido"
+          }
+        }
+      }
+    },
     "It connects by itself when both devices are on the same Wi-Fi network." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se conecta solo cuando los dos equipos están en la misma red wifi."
+          }
+        }
+      }
+    },
+    "It is ringing now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está sonando"
+          }
+        }
+      }
+    },
+    "It rings even when it is on silent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suena aunque esté en silencio."
+          }
+        }
+      }
+    },
+    "Local connection · No account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión local · Sin cuenta"
           }
         }
       }
@@ -178,6 +318,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Siguiente"
+          }
+        }
+      }
+    },
+    "No account, no servers, no ads and no tracking." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cuenta, sin servidores, sin anuncios y sin rastreo."
           }
         }
       }
@@ -242,6 +392,26 @@
         }
       }
     },
+    "Or drop them on the icon" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O suéltalos en el ícono"
+          }
+        }
+      }
+    },
+    "Paired with %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emparejada con %@"
+          }
+        }
+      }
+    },
     "Pairing code" : {
       "localizations" : {
         "es" : {
@@ -268,6 +438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pausar"
+          }
+        }
+      }
+    },
+    "Phone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teléfono"
           }
         }
       }
@@ -318,6 +498,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recibido de %@"
+          }
+        }
+      }
+    },
+    "Ring" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacer sonar"
+          }
+        }
+      }
+    },
+    "Ring %@?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Hacer sonar %@?"
           }
         }
       }
@@ -402,6 +602,16 @@
         }
       }
     },
+    "Settings…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes…"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "es" : {
@@ -422,12 +632,32 @@
         }
       }
     },
+    "Shows the battery of the phone next to the icon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la batería del teléfono junto al ícono."
+          }
+        }
+      }
+    },
     "Stop ringing" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detener"
+          }
+        }
+      }
+    },
+    "The codes and the music are turned on in the app of the phone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los códigos y la música se activan en la app del teléfono."
           }
         }
       }
@@ -458,6 +688,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo guardar el archivo en Descargas."
+          }
+        }
+      }
+    },
+    "The files that arrive are saved in Downloads." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos que llegan se guardan en Descargas."
           }
         }
       }
@@ -542,6 +782,16 @@
         }
       }
     },
+    "To find it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para encontrarlo"
+          }
+        }
+      }
+    },
     "Unpair" : {
       "localizations" : {
         "es" : {
@@ -552,12 +802,12 @@
         }
       }
     },
-    "Unpair %@? You will have to scan a new code to connect again." : {
+    "Unpair %@?" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Desemparejar %@? Tendrás que escanear un código nuevo para volver a conectarlo."
+            "value" : "¿Desemparejar %@?"
           }
         }
       }
@@ -572,6 +822,16 @@
         }
       }
     },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "Waiting for the phone…" : {
       "localizations" : {
         "es" : {
@@ -582,12 +842,22 @@
         }
       }
     },
-    "You can also drop them on the icon in the menu bar." : {
+    "You will have to scan a new code to connect again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También puedes soltarlos sobre el ícono de la barra de menú."
+            "value" : "Tendrás que escanear un código nuevo para volver a conectarlo."
+          }
+        }
+      }
+    },
+    "Your phone and your Mac, connected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu teléfono y tu Mac, conectados."
           }
         }
       }

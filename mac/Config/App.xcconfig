@@ -11,6 +11,10 @@ PRODUCT_NAME = $(APP_NAME)
 PRODUCT_MODULE_NAME = BridgeApp
 INFOPLIST_KEY_CFBundleDisplayName = $(APP_NAME)
 
+// The icon is Bridge/AppIcon.icon, and the green of the controls is in Bridge/Assets.xcassets.
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
 // Without an Apple account the app is signed only for this Mac. To use yours, create
 // Config/Local.xcconfig (git ignores it) with:
 //     CODE_SIGN_STYLE = Automatic

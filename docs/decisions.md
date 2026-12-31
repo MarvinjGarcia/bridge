@@ -115,6 +115,34 @@ The phone tells the Mac what is playing, and the menu of the Mac shows it with k
 
 **The signature of the author is an image that is never recolored.** It has one version for light backgrounds and one for dark ones, and it is used as it comes.
 
+## The look of the Mac app
+
+**The menu shows the same bridge as the phone.** At the top is the symbol, and it draws the state: open in the middle while the Mac looks for the phone, closed when they connect, with each file crossing it in its direction and a halo around the phone while it rings. Under it are the two things done most, as two large keys. The state is also written in words.
+
+**What is chosen once lives in a window of settings, not in the menu.** Opening at login, the clipboard, the battery in the menu bar, the phone that is paired and who made the app are three parts of one window. The menu keeps only the switch of the clipboard, which is the one that changes from day to day.
+
+**The windows are made by hand.** The app has no Dock icon, so it does not come to the front by itself. `Windows.swift` creates the window of settings and the welcome, brings the app to the front with them and keeps them for the next time. What the app draws goes up to the top edge, under the bar of the window; for that the hosting view is told to ignore the safe area, because otherwise the window also leaves the height of that bar empty at the bottom.
+
+**The welcome appears once, and not at each start.** The first time the app opens with no phone, a window makes the symbol as the phone does when its app opens, says what Bridge is and offers the code to pair. An app that starts with the Mac must not put a window in front at each login, so after that the animation is only in the About part, where a click plays it again. `Joining.swift` is the same drawing as `ui/Opening.kt` on Android, with the same times.
+
+**The icon in the menu bar is the symbol in one color**, drawn by code as a template image so that macOS colors it like the other icons. Without the phone it is open and the side of the phone is dim; while a file moves it shows two arrows. The battery next to it can be hidden.
+
+**The app takes its look from the Mac, and the brand stays in the symbol.** The first version painted its own ground and its own cards, in the colors of the phone app. It looked like a piece of another system hanging from the menu bar, and more so since macOS 26, where what hangs from there is translucent. Now the menu paints nothing behind itself: what is behind is the material of the Mac, the words are the colors of the system, the pieces are a shade of whatever is behind them, and the buttons and the switches are the system's own. The brand keeps the two colors of the symbol and the green of what is on (`Brand.swift`). The key that stops the ringing is a shade of red with red words, not a red block, because it is the largest thing in the menu.
+
+**Ringing asks first.** The phone rings out loud wherever it is, and that cannot be taken back, so a click by mistake would be heard by others. The key becomes a question that takes the place of the two keys and no more room than they do, so the menu does not change its size under the pointer. Closing the menu takes the question away.
+
+**The app icon is made with Icon Composer**, in `AppIcon.icon`: the logo as it is on paper, and a dark version for the dark appearance of the system. The symbol takes a little more than half of the width, with air around it, as the icons of the system do. Xcode builds from it the icon for the macOS versions before 26 as well.
+
+**The symbol is drawn by code here too**, in `Mark.swift`, with the same shapes as `ui/Mark.kt`. If the logo changes, both files change with it, and so do the two drawings inside `AppIcon.icon`.
+
+**Nothing moves when the user asked the system to reduce motion,** and the drawings stop while the menu is closed.
+
+**What moves is drawn with the moment its clock gives.** The symbol that makes itself, the symbol of the menu and the bars of the music are a `Canvas` inside a `TimelineView`. The drawing has to use the date of that clock: if it asks the system for the time instead, SwiftUI sees nothing new in it and does not draw it again, and only the first picture and the last one are seen. A picture of the screen does not show this fault, because taking it forces a drawing, so it is checked by counting how many times the drawing is made while it runs.
+
+**The signature of the author is small on the Mac**, 130 points wide, under the symbol of the app and not beside it. Any smaller and "SOFTWARE" would not be read.
+
+**The debug build takes its own pictures.** `Bridge.app/Contents/MacOS/Bridge -shots <name>` draws every screen with made-up data, in light and in dark, without a phone, and leaves the pictures in a folder of that name inside the temporary folder of the app. It also draws the real windows with their bar, which is where the empty strip at the bottom was found.
+
 ## Name and brand
 
 The name is Bridge. Each app defines its visible name in a single place, so it can still change at a small cost. These identifiers are internal and stay as they are, because changing them has a cost:
@@ -129,6 +157,6 @@ The name is Bridge. Each app defines its visible name in a single place, so it c
 
 - [x] App name: `android/app/src/main/res/values/app_name.xml` and `mac/Config/App.xcconfig`
 - [x] Android: app icon, colors, notification icon and start screen
-- [ ] Mac: app icon, menu bar icon and the look of the menu
+- [x] Mac: app icon, menu bar icon, the look of the menu, settings and welcome
 - [ ] README description and screenshots
 - [ ] GitHub repository name (GitHub redirects the old address)

@@ -9,7 +9,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Pair once with a QR code
 - [x] See the phone's battery level in the Mac menu bar
 - [x] Ring the phone from the Mac, even when it is on silent
-- [x] Open by itself when you log in to the Mac, with a switch in the menu to turn it off
+- [x] Open by itself when you log in to the Mac, with a switch in the settings to turn it off
 - [x] Send files in both directions without accepting each transfer
 - [x] Copy text on one device and paste it on the other
 - [x] See on the Mac the one-time codes that arrive at the phone
@@ -19,7 +19,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 
 You need a recent Xcode (this was made with 27.3), and Android Studio or the Android SDK with platform 37.
 
-1. Open `mac/Bridge.xcodeproj` in Xcode and run it. The app appears in the menu bar, not in the Dock.
+1. Open `mac/Bridge.xcodeproj` in Xcode and run it. The app appears in the menu bar, not in the Dock, and the first time it opens a window that says how to begin.
 2. Turn on USB debugging on the phone, connect it and install the app:
 
    ```bash
@@ -72,6 +72,8 @@ swift build --package-path mac/BridgeKit && cd android && BRIDGE_DEV="$PWD/../ma
 
 With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest` checks that the app finds the Mac on the network.
 
+The debug build of the Mac app draws all its screens with made-up data, in light and in dark, when it is started with `-shots <name>`. It says where it leaves the pictures.
+
 ## Known limits
 
 - Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
@@ -96,7 +98,7 @@ With a phone or an emulator connected, `./gradlew :app:connectedDebugAndroidTest
 2. File transfer (done)
 3. Clipboard and one-time codes (done)
 4. Music controls (done)
-5. The look of the brand: Android (done), Mac (next)
+5. The look of the brand, on Android and on the Mac (done)
 
 ## License
 
