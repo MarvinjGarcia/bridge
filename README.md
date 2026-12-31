@@ -2,6 +2,13 @@
 
 Bridge connects an Android phone to a Mac over the local network, with no account and no server in between.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <img src="docs/images/hero-light.png" width="712" alt="The Bridge menu on the Mac, with the battery of the phone, the music that is playing, a file on its way and the switch of the clipboard, next to the first screen of the app on the phone, connected to the Mac.">
+  </picture>
+</p>
+
 **Status:** version 0.1.0. The installers are on the [releases page](https://github.com/MarvinjGarcia/bridge/releases).
 
 ## Features
@@ -16,6 +23,13 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] See on the Mac the one-time codes that arrive at the phone
 - [x] See and control the music playing on the phone
 - [x] See on the Mac the notifications of the apps you choose, and answer messages from there
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
+    <img src="docs/images/phone-light.png" width="825" alt="Three pages of the app on the phone: the files, the music and the notifications, each with a drawing of what travels between the phone and the Mac.">
+  </picture>
+</p>
 
 ## Install
 
@@ -61,6 +75,8 @@ You need a recent Xcode (this was made with 27.3), and Android Studio or the And
 3. Choose "Show pairing code" on the Mac and scan it with the app on the phone. Both must be on the same Wi-Fi network.
 
 `tools/package.sh` makes the installers in `dist/`, and with `--key <keystore>` it signs the APK. `tools/make-key.sh` makes that key, once, and leaves its password in the Keychain of the Mac, where the other script finds it.
+
+The pictures of this page come from captures of both apps with made-up data, put together by `tools/readme-pictures.swift`; its first lines say which captures it needs.
 
 ## Send files
 
@@ -140,7 +156,8 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 |---|---|
 | `android/` | Android app, in Kotlin (Android 12 or later) |
 | `mac/` | Menu bar app, in Swift (macOS 14 or later) |
-| `docs/` | Decisions and the protocol both apps speak |
+| `docs/` | Decisions, the protocol both apps speak and the pictures of this page |
+| `tools/` | Scripts that make the installers and those pictures |
 
 ## Roadmap
 

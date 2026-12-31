@@ -3,7 +3,9 @@ import Foundation
 
 // The Mac side without a window, to test the Android app from a terminal.
 //
-//     swift run bridge-dev <folder> [port]
+//     swift run bridge-dev <folder> [port] [name]
+//
+// The name is the one the phone shows for this Mac; without it, "bridge-dev".
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
 // copy <text>, secret <text>, play, pause, next, previous, knock, sleep, wake, reply <id> <text>,
@@ -12,7 +14,7 @@ import Foundation
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
-    FileHandle.standardError.write(Data("usage: bridge-dev <folder> [port]\n".utf8))
+    FileHandle.standardError.write(Data("usage: bridge-dev <folder> [port] [name]\n".utf8))
     exit(64)
 }
 
@@ -33,7 +35,7 @@ final class Chats: @unchecked Sendable {
 let chats = Chats()
 setlinebuf(stdout)
 let server = BridgeServer(
-    name: "bridge-dev",
+    name: arguments.dropFirst(2).first ?? "bridge-dev",
     store: BridgeStore(folder: URL(filePath: folder)),
     downloads: URL(filePath: folder).appending(path: "downloads"),
     port: port,

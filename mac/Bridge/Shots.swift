@@ -10,6 +10,9 @@ import SwiftUI
 ///
 /// They are left in a folder of that name inside the temporary folder of the app, which is where
 /// the sandbox lets it write, and the app says where that is.
+///
+/// With `-readme YES` it makes only the menu that the README shows. A window that is not in use
+/// draws its switches and bars in grey, so for that one the app comes to the front for a moment.
 @MainActor
 enum Shots {
     static var folder: String? { UserDefaults.standard.string(forKey: "shots") }
@@ -18,6 +21,16 @@ enum Shots {
         let folder = URL.temporaryDirectory.appending(path: folder, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         print(folder.path)
+        if UserDefaults.standard.bool(forKey: "readme") {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            for dark in [false, true] {
+                let view = MenuView(model: BridgeModel(snapshot: forReadme), asksToRing: false, openSettings: { _ in })
+                    .background(Color(white: dark ? 0.17 : 0.93))
+                await save(view, "readme-menu-\(dark ? "dark" : "light")", dark, folder, inUse: true)
+            }
+            NSApplication.shared.terminate(nil)
+            return
+        }
         for dark in [false, true] {
             let tone = dark ? "dark" : "light"
             for (name, snapshot) in menus {
@@ -82,6 +95,17 @@ enum Shots {
         snapshot.connection = .connected
         snapshot.phoneName = "Pixel 8"
         snapshot.battery = .init(level: 78, charging: false)
+        return snapshot
+    }
+
+    /// What the README shows: a phone with music on, and a file on its way.
+    private static var forReadme: BridgeSnapshot {
+        var snapshot = connected
+        snapshot.music = Music(title: "Name of the song", artist: "Artist", playing: true, canSkipNext: true, canSkipPrevious: true)
+        snapshot.music?.cover = sampleCover
+        var moving = Transfer(id: "1", direction: .outgoing, count: 1, bytes: 48_000_000, name: "Lake trip.mov")
+        moving.moved = 17_500_000
+        snapshot.transfers = [moving]
         return snapshot
     }
 
@@ -157,9 +181,11 @@ enum Shots {
         window.close()
     }
 
-    private static func save(_ view: some View, _ name: String, _ dark: Bool, _ folder: URL, wait: Double = 0.4) async {
+    private static func save(
+        _ view: some View, _ name: String, _ dark: Bool, _ folder: URL, wait: Double = 0.4, inUse: Bool = false
+    ) async {
         let hosting = NSHostingView(rootView: view.fixedSize())
-        let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = Plain(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = hosting
@@ -167,6 +193,7 @@ enum Shots {
         // Far from what the user is looking at.
         window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
         window.orderFrontRegardless()
+        if inUse { window.makeKeyAndOrderFront(nil) }
         try? await Task.sleep(for: .seconds(wait))
         hosting.layoutSubtreeIfNeeded()
         if let picture = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
@@ -175,5 +202,9 @@ enum Shots {
         }
         window.close()
     }
+}
+/// A window with no bar that can still be the one in use.
+private final class Plain: NSWindow {
+    override var canBecomeKey: Bool { true }
 }
 #endif
