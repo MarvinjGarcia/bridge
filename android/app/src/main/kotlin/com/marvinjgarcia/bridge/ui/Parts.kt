@@ -356,6 +356,25 @@ internal fun Notice(
     }
 }
 
+/**
+ * The app may not read notifications yet. When it came from a file Android refuses with a message
+ * that does not say what to do, so the way out is told here.
+ */
+@Composable
+internal fun AccessNotice(text: String, state: UiState, actions: Actions) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Notice(text, Tone.WARNING, action = stringResource(R.string.allow), onAction = actions.allowAccess)
+        if (state.fromFile) {
+            Notice(
+                stringResource(R.string.access_held_back),
+                Tone.CALM,
+                action = stringResource(R.string.app_info),
+                onAction = actions.appInfo,
+            )
+        }
+    }
+}
+
 /** A small button for the end of a row or the foot of a notice. */
 @Composable
 internal fun Pill(

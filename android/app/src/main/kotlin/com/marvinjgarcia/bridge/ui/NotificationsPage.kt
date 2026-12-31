@@ -80,12 +80,7 @@ internal fun NotificationsPage(state: UiState, actions: Actions, back: () -> Uni
             SwitchItem(stringResource(R.string.relay_switch), relay.wanted, actions.setRelay)
         }
         Unfold(relay.wanted && !relay.allowed) {
-            Notice(
-                stringResource(R.string.codes_not_allowed),
-                Tone.WARNING,
-                action = stringResource(R.string.allow),
-                onAction = actions.allowAccess,
-            )
+            AccessNotice(stringResource(R.string.codes_not_allowed), state, actions)
         }
         Label(stringResource(R.string.relay_apps), Modifier.arrive(3))
         Panel(Modifier.arrive(4)) {

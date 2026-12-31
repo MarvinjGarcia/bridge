@@ -9,13 +9,15 @@
     <string name="add">Añadir</string>
     <string name="added">Añadido</string>
     <string name="allow">Permitir</string>
+    <string name="app_info">Información de la app</string>
+    <string name="access_held_back">Android retiene este permiso en las apps instaladas desde un archivo. Cuando te avise que se denegó el acceso (si solo ves un interruptor gris, tócalo), abre la información de la app, toca ⋮ y permite los ajustes restringidos. Luego vuelve y toca Permitir.</string>
     <string name="granted">Concedido</string>
     <string name="not_needed">No hace falta</string>
     <string name="dismiss">Quitar</string>
 
     <string name="pair_title">Conecta tu Mac</string>
     <string name="pair_step1_title">Abre %1$s en tu Mac</string>
-    <string name="pair_step1_text">Está en la barra de menú, arriba a la derecha.</string>
+    <string name="pair_step1_text">Está en la barra de menús, arriba a la derecha.</string>
     <string name="pair_step2_title">Escanea el código que muestra</string>
     <string name="pair_step2_text">Con los dos en la misma red wifi.</string>
     <string name="pair_footnote">Conexión local · Sin cuenta</string>

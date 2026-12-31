@@ -230,12 +230,7 @@ internal fun CodesPage(state: UiState, actions: Actions, back: () -> Unit) {
             problem?.let { Notice(stringResource(it), Tone.ERROR) }
         }
         Unfold(codes.wanted && !codes.allowed) {
-            Notice(
-                stringResource(R.string.codes_not_allowed),
-                Tone.WARNING,
-                action = stringResource(R.string.allow),
-                onAction = actions.allowAccess,
-            )
+            AccessNotice(stringResource(R.string.codes_not_allowed), state, actions)
         }
         Label(stringResource(R.string.how_it_looks), Modifier.arrive(3))
         CodeExample(Modifier.arrive(4))
@@ -308,12 +303,7 @@ internal fun MusicPage(state: UiState, actions: Actions, back: () -> Unit) {
             SwitchItem(stringResource(R.string.music_switch), music.wanted, actions.setMusic)
         }
         Unfold(music.wanted && !music.allowed) {
-            Notice(
-                stringResource(R.string.music_not_allowed),
-                Tone.WARNING,
-                action = stringResource(R.string.allow),
-                onAction = actions.allowAccess,
-            )
+            AccessNotice(stringResource(R.string.music_not_allowed), state, actions)
         }
         Unfold(music.wanted && music.allowed) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

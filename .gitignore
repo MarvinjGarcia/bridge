@@ -35,6 +35,7 @@ key.properties
 mac/Config/Local.xcconfig
 
 # Installers
+dist/
 *.dmg
 *.pkg
 *.xcarchive

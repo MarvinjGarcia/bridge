@@ -73,6 +73,8 @@ data class UiState(
     /** What the Mac sees playing now. Null when it sees nothing. */
     val playing: Message.Music? = null,
     val canNotify: Boolean = true,
+    /** Installed from a file: Android refuses to let it read notifications until the user lifts that. */
+    val fromFile: Boolean = false,
     val tile: Tile = Tile.BY_HAND,
     val versionName: String = "",
     val versionCode: Long = 0,
@@ -98,6 +100,7 @@ class Actions(
     val appPicture: (String) -> Bitmap?,
     /** Opens the question of Android about reading notifications. */
     val allowAccess: () -> Unit,
+    val appInfo: () -> Unit,
     val allowNotifications: () -> Unit,
     val cancel: (Transfer) -> Unit,
     val dismiss: (Transfer) -> Unit,

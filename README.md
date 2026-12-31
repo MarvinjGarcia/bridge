@@ -2,7 +2,7 @@
 
 Bridge connects an Android phone to a Mac over the local network, with no account and no server in between.
 
-**Status:** early development. There are no downloads yet, only the source code.
+**Status:** version 0.1.0. The installers are on the [releases page](https://github.com/MarvinjGarcia/bridge/releases).
 
 ## Features
 
@@ -17,7 +17,37 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] See and control the music playing on the phone
 - [x] See on the Mac the notifications of the apps you choose, and answer messages from there
 
-## Try it
+## Install
+
+Download the two files of the latest version from the [releases page](https://github.com/MarvinjGarcia/bridge/releases): `Bridge-<version>.dmg` for the Mac and `Bridge-<version>.apk` for the phone.
+
+It needs macOS 14 or later and Android 12 or later. It was made and tried on macOS 27, on a Mac with Apple silicon, and on Android 17. The disk image also has the app for Intel Macs, which nobody has tried yet.
+
+Neither file comes from a store, so each system asks before it lets it in. The source is here to read, and to build yourself if you prefer.
+
+**On the Mac**
+
+1. Open the disk image and drag Bridge to Applications.
+2. Open it. macOS says that it could not check the app, and does not open it.
+3. Go to System Settings → Privacy & Security, scroll down to the line about Bridge and choose "Open Anyway". On macOS 14, Control-click the app and choose Open instead.
+
+The app appears in the menu bar, not in the Dock, and the first time it opens a window that says how to begin.
+
+**On the phone**
+
+1. Open the APK from the downloads of the browser or from the Files app. Android asks whether that app may install others, and then whether to install Bridge.
+2. Play Protect may say that it has not seen the app before and offer to send it to Google for a scan. Under "More details" there is "Install without scanning".
+3. Open Bridge and scan the code that the Mac shows under "Show pairing code". Both must be on the same Wi-Fi network.
+
+In some countries Play Protect does not ask: it blocks the install ("App blocked to protect your device") and offers no way past. It does that to any app that can read notifications, as Bridge does for the codes, the music and the notifications, when it is opened from a browser, a chat or a file manager. Google says this is on "in select markets" and does not name them; it happened on the phone this app was made for. There the app goes in from a computer, with `adb install`, as written below.
+
+The codes, the music and the notifications need the permission to read notifications, and Android holds it back for an app that was installed from a file. When you turn one of them on, Android says that the app was denied access. After that, open Settings → Apps → Bridge, tap ⋮, choose "Allow restricted settings" and turn it on again. The app says so too when it happens.
+
+The APK is signed with a key made for this app. `apksigner verify --print-certs` shows who signed a file: for the ones made here, the SHA-256 digest of the certificate is `2d551f5d185952f3db4b657be77aeeb762072ecc3fd2656aab4a3e1eb0d8ebc3`.
+
+Installing with `adb install --force-queryable Bridge-<version>.apk` skips that step with the settings, and makes Bridge show in the menu of a selected text in every app; see "Copy and paste".
+
+## Build it yourself
 
 You need a recent Xcode (this was made with 27.3), and Android Studio or the Android SDK with platform 37.
 
@@ -29,6 +59,8 @@ You need a recent Xcode (this was made with 27.3), and Android Studio or the And
    ```
 
 3. Choose "Show pairing code" on the Mac and scan it with the app on the phone. Both must be on the same Wi-Fi network.
+
+`tools/package.sh` makes the installers in `dist/`, and with `--key <keystore>` it signs the APK. `tools/make-key.sh` makes that key, once, and leaves its password in the Keychain of the Mac, where the other script finds it.
 
 ## Send files
 
@@ -93,6 +125,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 
 ## Known limits
 
+- Where Play Protect blocks apps that read notifications, the APK cannot be installed from the phone alone; see "Install".
 - Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
 - When the Mac wakes up it calls the phone, which connects again in a moment. On a network that does not let that call through, a phone with the screen off can take up to fifteen minutes. Turning the screen on makes it connect within a minute, and opening the app at once.
 - Without Wi-Fi the phone does not look for the Mac, to save battery. With the phone as a hotspot for the Mac, open the app to connect.
@@ -120,6 +153,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 7. Fewer limits: folders, images in the clipboard, the cover of the music and a faster way back (done)
 8. Notifications of the phone on the Mac, with replies (done)
 9. A review of security and battery use before publishing (done)
+10. Installers, and the way past what each system asks about them (done)
 
 ## License
 

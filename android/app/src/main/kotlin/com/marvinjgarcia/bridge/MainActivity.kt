@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
                     installedApps = controller.relay::installed,
                     appPicture = controller.relay::picture,
                     allowAccess = controller.access::ask,
+                    appInfo = controller.access::openAppInfo,
                     allowNotifications = {
                         startActivity(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -125,6 +126,7 @@ class MainActivity : ComponentActivity() {
                         playing = playing,
                         relay = relay,
                         canNotify = canNotify,
+                        fromFile = controller.access.fromFile,
                         tile = tile,
                         versionName = version.versionName.orEmpty(),
                         versionCode = version.longVersionCode,

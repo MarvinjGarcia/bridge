@@ -174,6 +174,20 @@ Ringing is for finding the phone at home, not for waking anybody up. The first v
 - **The sound is made by the project:** four notes of a major chord, each struck softly and left to fade, and then a silence. `android/tools/ring_sound.py` writes it, so it can be changed by changing its numbers.
 - **The Mac asks before ringing,** as the section on its look explains.
 
+## How it reaches other people
+
+Two files on the releases page of the repository, made by `tools/package.sh`: a disk image with the Mac app and an APK. No store.
+
+- **The Mac app is signed for nobody.** For macOS to open it without questions it would need the paid developer account of Apple. Without it the app carries a signature that only says it has not changed since it was built, and whoever downloads it has to choose "Open Anyway" once in the settings of the system. The app stays in its sandbox either way.
+- **It is built for the Macs of Apple and the ones of Intel,** because macOS 14, the oldest it asks for, runs on both. It has only been tried on the first.
+- **The APK is signed with a key that is not in the repository.** Android installs an update only over an app signed with the same key, so that key is the one thing that must not be lost. Without it everyone would have to uninstall and pair again.
+- **Nobody chooses the password of that key.** `tools/make-key.sh` makes it at random and puts it in the Keychain of the Mac, and `tools/package.sh` reads it from there. It is never typed, shown or written to a file, and a password that a person has to invent and type blind three times is a worse one. Whoever prefers to type theirs makes the key with `keytool`, and the script asks.
+- **Not in Google Play.** It would take an account, and a review of why the app reads notifications, for something that works without either. It can come later.
+- **Android holds back the permission to read notifications** from an app installed from a file, and all it says is that the app was denied access. The app can ask where it came from, so when that is a file and the permission is missing it says how to lift it: the page of the app in the settings, the menu, "Allow restricted settings". That option is not there until Android has refused once, so the app cannot send the user there first.
+- **In some countries Play Protect blocks the APK outright.** Where Google has turned that on, an app that can read notifications and arrives through a browser, a chat or a file manager is not installed, and the phone offers no way past. Bridge reads notifications for three of its features, so there it only goes in from a computer, with `adb install`. It showed up on the phone the app was made for, the day the first installer was ready; the emulator, set to another country, had only warned. What to offer people there who have no computer at hand is not decided: a second APK without those three features, Google Play, or asking Google to review the block.
+- **The debug build and the one for others have the same name,** so one replaces the other only when the signatures match. Moving a phone from one to the other means uninstalling first, and pairing again.
+- **The build for others is the debug one made smaller,** with the names in the code changed. What breaks there is whatever looks things up by name, so before the first release every feature was tried on that build: pairing, texts, links, files, ringing, codes, music and notifications.
+
 ## The look of the Android app
 
 **The colors are the ones of the brand, not the ones of the wallpaper.** Android offers colors taken from the wallpaper of each user. The app does not use them, because its symbol is drawn in two colors that mean something: one for the Mac and one for the phone. With colors that change from one phone to another, the bridge on the first screen would no longer look like the logo.

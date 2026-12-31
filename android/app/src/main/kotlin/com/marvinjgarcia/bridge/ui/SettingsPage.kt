@@ -53,6 +53,9 @@ internal fun SettingsPage(state: UiState, macName: String, actions: Actions, bac
             }
         }
 
+        // It is the same permission for the three, and Android gives it only when one of them is on.
+        val allowed = state.codes.allowed || state.music.allowed || state.relay.allowed
+        val needed = state.codes.wanted || state.music.wanted || state.relay.wanted
         Label(stringResource(R.string.settings_permissions), Modifier.arrive(4))
         Panel(Modifier.arrive(5)) {
             Item(
@@ -64,9 +67,6 @@ internal fun SettingsPage(state: UiState, macName: String, actions: Actions, bac
                 else Pill(stringResource(R.string.allow), actions.allowNotifications)
             }
             Line()
-            // It is the same permission for the three, and Android gives it only when one of them is on.
-            val allowed = state.codes.allowed || state.music.allowed || state.relay.allowed
-            val needed = state.codes.wanted || state.music.wanted || state.relay.wanted
             Item(
                 stringResource(R.string.permission_read),
                 icon = R.drawable.ic_shield,
@@ -78,6 +78,14 @@ internal fun SettingsPage(state: UiState, macName: String, actions: Actions, bac
                     else -> Text(stringResource(R.string.not_needed), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
                 }
             }
+        }
+        Unfold(needed && !allowed && state.fromFile) {
+            Notice(
+                stringResource(R.string.access_held_back),
+                Tone.CALM,
+                action = stringResource(R.string.app_info),
+                onAction = actions.appInfo,
+            )
         }
 
         Label(stringResource(R.string.settings_shortcuts), Modifier.arrive(6))
