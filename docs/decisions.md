@@ -89,6 +89,16 @@ The phone tells the Mac what is playing, and the menu of the Mac shows it with k
 
 `MenuBarExtra` does not accept files. The app adds an invisible view to the button that SwiftUI creates, which is not documented. If a version of macOS changes it, dropping stops working and nothing else does.
 
+## The phone rings like a small bell
+
+Ringing is for finding the phone at home, not for waking anybody up. The first version played three steady tones at the loudest an alarm can be, and it was unpleasant to hear. Now:
+
+- **It is still an alarm for Android,** because that is what is heard when the phone is on silent.
+- **The volume is about two thirds of the loudest,** and what the user had is put back when it stops. It is written to disk before changing it, in case Android closes the app while it rings.
+- **It starts low and grows for five seconds,** so the first notes do not startle whoever has the phone next to them.
+- **The sound is made by the project:** four notes of a major chord, each struck softly and left to fade, and then a silence. `android/tools/ring_sound.py` writes it, so it can be changed by changing its numbers.
+- **The Mac asks before ringing,** as the section on its look explains.
+
 ## The look of the Android app
 
 **The colors are the ones of the brand, not the ones of the wallpaper.** Android offers colors taken from the wallpaper of each user. The app does not use them, because its symbol is drawn in two colors that mean something: one for the Mac and one for the phone. With colors that change from one phone to another, the bridge on the first screen would no longer look like the logo.

@@ -5,12 +5,14 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.VolumeShaper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import androidx.core.content.edit
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -21,8 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Makes the phone ring as an alarm, at full volume, so that it is heard even when it is on silent.
- * It stops by itself after a minute.
+ * Makes the phone ring as an alarm, so that it is heard even when it is on silent. It is a sound to
+ * find the phone at home, not to wake anybody up: a small bell at a moderate volume that starts
+ * low and grows for a few seconds. It stops by itself after a minute.
  */
 class Ringer(private val context: Context, private val scope: CoroutineScope) {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -42,7 +45,7 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
     val ringing: StateFlow<Boolean> = _ringing.asStateFlow()
 
     init {
-        // If Android closed the app while it was ringing, the volume is still at the maximum.
+        // If Android closed the app while it was ringing, the volume is still the one of the ring.
         restoreVolume()
     }
 
@@ -54,6 +57,7 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
             player = MediaPlayer.create(context, R.raw.ring, attributes, audio.generateAudioSessionId())?.apply {
                 isLooping = true
                 setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+                createVolumeShaper(GROWING).apply(VolumeShaper.Operation.PLAY)
                 start()
             } ?: error("There is no player")
         } catch (e: IllegalStateException) {
@@ -86,7 +90,8 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
         val current = audio.getStreamVolume(AudioManager.STREAM_ALARM)
         // Written at once: if the app dies while ringing, the value must be on disk.
         preferences.edit(commit = true) { putInt(PREVIOUS_VOLUME, current) }
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+        val loudest = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, (loudest * VOLUME).roundToInt().coerceAtLeast(1), 0)
     }
 
     private fun restoreVolume() {
@@ -100,5 +105,15 @@ class Ringer(private val context: Context, private val scope: CoroutineScope) {
 
     private companion object {
         const val PREVIOUS_VOLUME = "previous_volume"
+
+        /** How loud it rings, as a part of the loudest an alarm can be. */
+        const val VOLUME = 0.65f
+
+        /** The first notes are quiet and the sound reaches its volume little by little. */
+        val GROWING: VolumeShaper.Configuration = VolumeShaper.Configuration.Builder()
+            .setDuration(5_000)
+            .setCurve(floatArrayOf(0f, 1f), floatArrayOf(0.35f, 1f))
+            .setInterpolatorType(VolumeShaper.Configuration.INTERPOLATOR_TYPE_LINEAR)
+            .build()
     }
 }
