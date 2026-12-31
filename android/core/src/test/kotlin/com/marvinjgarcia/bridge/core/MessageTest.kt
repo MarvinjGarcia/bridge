@@ -15,7 +15,7 @@ class MessageTest {
             Message.Offer("i", 1, 0), Message.Go, Message.File("ñ.txt", 3), Message.File("a"), Message.File("a", 1, "Viaje/día 1"), Message.Received,
             Message.Cancel("i"), Message.Cancel("i", "no_space"),
             Message.Clip("a\n\"ñ\" 👋🏽 /"), Message.Clip("a", sensitive = true), Message.Copied,
-            Message.Open("https://example.com/a?b=c#d"), Message.Opened,
+            Message.Open("https://example.com/a?b=c#d"), Message.Opened(), Message.Opened(later = true), Message.Sleeping,
             Message.Code("482913"), Message.Announce("i"), Message.Announce(), Message.Announcing(), Message.Announcing("p"),
             Message.Music(), Message.Music("Canción ñ", "a", playing = true, next = true, previous = true),
             Message.Music(playing = false), Message.Play, Message.Pause, Message.Next, Message.Previous,
@@ -24,6 +24,7 @@ class MessageTest {
             Message.Notification("a1", "Chat", "Ana", "Hola\nñ", reply = true, icon = "i1"), Message.Notification("a1", "Chat"),
             Message.NotificationGone("a1"), Message.Notifications(listOf("a1", "a2")), Message.Notifications(emptyList()),
             Message.Icon("i1", "iVBORw0KGgo="), Message.Reply("a1", "Voy"), Message.Replied("a1"),
+            Message.Notification("a1", "Chat", "Ana", "Hola", reply = true, chat = "c0ffee"), Message.Reply("a1", "Voy", "c0ffee"),
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())
@@ -55,6 +56,12 @@ class MessageTest {
         assertEquals("""{"type":"replied","id":"a1"}""", Message.Replied("a1").toJson())
         assertEquals("Notification", Message.Notification("a1", "Chat", "Ana", "Hola").toString())
         assertEquals("Reply", Message.Reply("a1", "Voy").toString())
+        assertEquals("""{"type":"reply","id":"a1","text":"Voy","chat":"c0ffee"}""", Message.Reply("a1", "Voy", "c0ffee").toJson())
+        assertEquals("""{"type":"opened"}""", Message.Opened().toJson())
+        assertEquals("""{"type":"opened","later":true}""", Message.Opened(later = true).toJson())
+        assertEquals("""{"type":"sleeping"}""", Message.Sleeping.toJson())
+        // The secret of a pairing must not end up in a log.
+        assertEquals("Pair", Message.Pair("secret", "Pixel").toString())
         // What plays is of the user, like what they copy.
         assertEquals("Music", Message.Music("a", "b", true).toString())
     }
@@ -71,8 +78,12 @@ class MessageTest {
         assertEquals(1.seconds, backoff.next())
         assertEquals(2.seconds, backoff.next())
         repeat(20) { backoff.next() }
-        assertEquals(5.minutes, backoff.next())
+        assertEquals(15.minutes, backoff.next())
         backoff.reset()
         assertEquals(1.seconds, backoff.next())
+        // When the Mac says that it goes to sleep there is nothing to hurry for.
+        backoff.rest()
+        assertEquals(15.minutes, backoff.next())
+        assertEquals(15.minutes, backoff.next())
     }
 }

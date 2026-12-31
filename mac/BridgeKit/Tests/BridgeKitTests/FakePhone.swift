@@ -89,9 +89,14 @@ final class Mac: Sendable {
                                       return "bluetooth_off"
                                   },
                                   // As a Mac with no browser for that address would do.
+                                  // And as a locked one would do with every other.
                                   open: {
                                       publishPage.yield($0)
-                                      return $0.host() != "closed.example"
+                                      return switch $0.host() {
+                                      case "closed.example": nil
+                                      case "locked.example": .kept
+                                      default: .opened
+                                      }
                                   },
                                   notify: { publishNotification.yield($0) },
                                   withdraw: { publishWithdrawal.yield($0) }

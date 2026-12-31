@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 @testable import BridgeKit
 
@@ -151,6 +152,36 @@ import Testing
         await #expect(throws: (any Error).self) { try await link.receive() }
     }
 
+    /// They come from another address than the phone and say nothing. Eight of them used to be
+    /// enough to keep the phone out for as long as they were renewed.
+    @Test func silentCallersDoNotKeepThePhoneOut() async throws {
+        let mac = try await Mac()
+        let offer = try await mac.offer()
+        let port = try #require(NWEndpoint.Port(offer.field("p")))
+        let queue = DispatchQueue(label: "silent.callers")
+        let silent = (0..<12).map { _ in NWConnection(host: "::1", port: port, using: .tcp) }
+        defer { silent.forEach { $0.cancel() } }
+        silent.forEach { $0.start(queue: queue) }
+        try await Task.sleep(for: .milliseconds(400))
+
+        let link = try await FakePhone().pair(with: offer)
+        defer { link.close() }
+        try await mac.wait { $0.connection == .connected }
+    }
+
+    @Test func aMacThatGoesToSleepSaysSo() async throws {
+        let mac = try await Mac()
+        // With nobody to tell, it is just a night like any other.
+        await mac.server.sleep()
+        await mac.server.woke()
+
+        let link = try await FakePhone().pair(with: try await mac.offer())
+        defer { link.close() }
+        try await mac.wait { $0.connection == .connected }
+        await mac.server.sleep()
+        #expect(try await link.receive() == .sleeping)
+    }
+
     @Test func messagesKeepTheirShape() throws {
         let messages: [Message] = [
             .pair(secret: "s", name: "n"), .paired(name: "n"), .hello(version: 1, name: "n"),
@@ -164,11 +195,16 @@ import Testing
             .code("482913"), .announce(id: UUID()), .announce(id: nil), .announcing(problem: nil), .announcing(problem: "p"),
             .music(nil), .music(Music(playing: false)), .press(.play), .press(.pause), .press(.next), .press(.previous),
             .music(Music(title: "Canción ñ", artist: "a", playing: true, canSkipNext: true, canSkipPrevious: true)),
+            .open(url: "https://example.com/"), .opened(later: false), .opened(later: true), .sleeping,
+            .reply(id: "a", text: "b"), .reply(id: "a", text: "b", chat: "c"),
         ]
         for message in messages {
             #expect(try JSONDecoder().decode(Message.self, from: JSONEncoder().encode(message)) == message)
         }
         let json = String(decoding: try JSONEncoder().encode(Message.ring), as: UTF8.self)
         #expect(json == #"{"type":"ring"}"#)
+        // What an older app does not know is not there unless it is needed.
+        #expect(String(decoding: try JSONEncoder().encode(Message.opened(later: false)), as: UTF8.self) == #"{"type":"opened"}"#)
+        #expect(String(decoding: try JSONEncoder().encode(Message.sleeping), as: UTF8.self) == #"{"type":"sleeping"}"#)
     }
 }

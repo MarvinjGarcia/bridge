@@ -18,24 +18,30 @@ class Links(private val context: Context, private val controller: BridgeControll
     private val oneAtATime = Mutex()
 
     @Volatile
-    private var answer = CompletableDeferred<Unit>()
+    private var answer = CompletableDeferred<Boolean>()
 
     /** Opens a page in the browser of the Mac and says how it went. */
     fun openOnMac(address: String) {
         if (context.requireMac() == null) return
         controller.scope.launch {
             if (controller.route.value == null) withContext(Dispatchers.Main) { context.toast(R.string.transfer_waiting) }
-            val opened = oneAtATime.withLock { deliver(Message.Open(address)) }
-            if (opened) controller.crossed(Traffic.TO_MAC)
+            val later = oneAtATime.withLock { deliver(Message.Open(address)) }
+            if (later != null) controller.crossed(Traffic.TO_MAC)
             withContext(Dispatchers.Main) {
-                context.toast(if (opened) R.string.opened_on_mac else R.string.failed_unreachable)
+                context.toast(
+                    when (later) {
+                        null -> R.string.failed_unreachable
+                        true -> R.string.link_waits_on_mac
+                        false -> R.string.opened_on_mac
+                    }
+                )
             }
         }
     }
 
-    /** The Mac already has the last page open. */
-    fun openedByMac() {
-        answer.complete(Unit)
+    /** The Mac already has the last page open, or keeps it for later because it is locked. */
+    fun openedByMac(later: Boolean) {
+        answer.complete(later)
     }
 
     /**
@@ -49,11 +55,12 @@ class Links(private val context: Context, private val controller: BridgeControll
         controller.crossed(Traffic.TO_PHONE)
     }
 
-    private suspend fun deliver(page: Message.Open): Boolean {
-        controller.reachMac() ?: return false
+    /** Returns null if the Mac did not take it, and otherwise whether it keeps it for later. */
+    private suspend fun deliver(page: Message.Open): Boolean? {
+        controller.reachMac() ?: return null
         answer = CompletableDeferred()
         withContext(Dispatchers.IO) { controller.tell(page) }
-        return withTimeoutOrNull(ANSWER_LIMIT) { answer.await() } != null
+        return withTimeoutOrNull(ANSWER_LIMIT) { answer.await() }
     }
 
     private companion object {

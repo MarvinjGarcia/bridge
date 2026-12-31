@@ -48,7 +48,7 @@ final class BridgeModel {
                 },
                 showCode: { [weak model] in await model?.notifier?.show(code: $0) },
                 announce: { [weak model] in await model?.announcer.announce($0) },
-                open: { url in await MainActor.run { NSWorkspace.shared.open(url) } },
+                open: { [weak model] in await model?.receive(page: $0) },
                 notify: { [weak model] in await model?.notifier?.show($0) },
                 withdraw: { [weak model] in await model?.notifier?.withdraw($0) }
             )
@@ -59,7 +59,7 @@ final class BridgeModel {
         }
         model.notifier = Notifier(
             copy: { [weak model] in model?.clipboard?.write($0) },
-            reply: { [weak server] id, text in await server?.reply(to: id, with: text) ?? false }
+            reply: { [weak server] id, text, chat in await server?.reply(to: id, with: text, chat: chat) ?? false }
         )
         model.checkNotifications()
         model.menuBarDrop = MenuBarDrop(
@@ -76,9 +76,21 @@ final class BridgeModel {
             let wakes = NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification)
             for await _ in wakes.map({ _ in () }) {
                 // The phone may have given up on this Mac while it slept.
-                await server.knock()
+                await server.woke()
                 await server.checkConnection(quickly: false)
             }
+        }
+        // macOS waits for whoever listens to this before it sleeps, so the notice has time to leave.
+        // It is the only thing here that holds the main thread, and it lets go after a second.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: nil
+        ) { _ in
+            let told = DispatchSemaphore(value: 0)
+            Task.detached {
+                await server.sleep()
+                told.signal()
+            }
+            _ = told.wait(timeout: .now() + .seconds(1))
         }
         return model
     }
@@ -117,6 +129,15 @@ final class BridgeModel {
         checkNotifications()
         perform { await $0.checkConnection(quickly: true) }
     }
+    /// A page that the phone sent. With the screen locked nobody asked this Mac for anything, and
+    /// whoever is in front of it may not be its owner, so the page waits in a notification.
+    private func receive(page: URL) async -> Opening? {
+        guard Notifier.isScreenLocked else { return await Browser.open(page) ? .opened : nil }
+        guard let notifier, await !notifier.isDenied else { return nil }
+        notifier.show(page: page, from: snapshot.phoneName ?? "Android")
+        return .kept
+    }
+
     private func checkNotifications() {
         Task { notificationsDenied = await notifier?.isDenied ?? false }
     }

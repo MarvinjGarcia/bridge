@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Only in debug builds: pairs from a terminal, because the emulator cannot scan a code. -->
+        <!--
+            Only in debug builds: pairs from a terminal, because the emulator cannot scan a code.
+            The permission is one that adb has and no app can get. Without it any app of the phone
+            could pair it with a computer of its choice.
+        -->
         <activity
             android:name=".DebugPairActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
     </application>

@@ -13,15 +13,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private nonisolated static let phone = "phone"
     private nonisolated static let answerable = "phone.reply"
     private nonisolated static let title = "title"
+    private nonisolated static let chat = "chat"
+    private nonisolated static let page = "page"
     private let center = UNUserNotificationCenter.current()
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "bridge", category: "notifications")
     private let copy: (Clip) -> Void
-    private let reply: (String, String) async -> Bool
+    private let reply: (String, String, String?) async -> Bool
     private var forgetting: Task<Void, Never>?
 
     /// `copy` puts in the clipboard the code the user chooses. `reply` answers a notification of the
-    /// phone, by its name, and says whether the phone took the answer.
-    init(copy: @escaping (Clip) -> Void, reply: @escaping (String, String) async -> Bool) {
+    /// phone, by its name and the mark of its conversation, and says whether the phone took the answer.
+    init(copy: @escaping (Clip) -> Void, reply: @escaping (String, String, String?) async -> Bool) {
         self.copy = copy
         self.reply = reply
         super.init()
@@ -77,8 +79,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         content.threadIdentifier = "\(Self.phone).\(notification.app)"
         if notification.canReply { content.categoryIdentifier = Self.answerable }
         content.userInfo = [Self.phone: notification.id, Self.title: content.title]
+        // The answer goes back with the mark of what was on screen when it was written.
+        if let chat = notification.chat { content.userInfo[Self.chat] = chat }
         if let icon = notification.icon, let picture = Self.attachment(of: icon) { content.attachments = [picture] }
         post(content, id: Self.name(of: notification.id))
+    }
+
+    /// A page that arrived while this Mac was locked. It opens when its owner asks for it.
+    func show(page: URL, from phone: String) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Link from \(phone)")
+        content.body = page.absoluteString
+        content.sound = .default
+        content.userInfo = [Self.page: page.absoluteString]
+        // One at a time: a newer page takes the place of the one before.
+        post(content, id: Self.page)
     }
 
     func withdraw(_ which: Withdrawal) async {
@@ -113,8 +128,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Whoever answers from here believes it left. If the phone does not say so, it has to be told.
-    private func answer(_ id: String, with text: String, to title: String?) async {
-        if await reply(id, text) { return }
+    private func answer(_ id: String, with text: String, to title: String?, chat: String?) async {
+        if await reply(id, text, chat) { return }
         let content = UNMutableNotificationContent()
         content.title = if let title {
             String(localized: "Your reply to \(title) was not sent")
@@ -127,7 +142,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         post(content, id: "reply.\(id)")
     }
 
-    private static var isScreenLocked: Bool {
+    static var isScreenLocked: Bool {
         (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
@@ -180,7 +195,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         if let id = info[Self.phone] as? String {
             // A click only puts it away: what it says is on the phone.
             guard let typed = (response as? UNTextInputNotificationResponse)?.userText else { return }
-            return await answer(id, with: typed, to: info[Self.title] as? String)
+            return await answer(id, with: typed, to: info[Self.title] as? String, chat: info[Self.chat] as? String)
+        }
+        if let page = (info[Self.page] as? String).flatMap(WebLink.init) {
+            _ = await Browser.open(page.url)
+            return
         }
         let paths = info[Self.paths] as? [String] ?? []
         await Finder.reveal(paths.map { URL(filePath: $0) })
@@ -189,6 +208,24 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private func choose(_ code: String) {
         copy(Clip(text: code, sensitive: true))
         forgetCode()
+    }
+}
+
+@MainActor
+enum Browser {
+    /// Opens a page in the browser, and nowhere else. Left to the system, an address that an app of
+    /// this Mac claims as its own opens that app, and what the phone sends must never start a
+    /// program. Returns whether it could.
+    static func open(_ page: URL) async -> Bool {
+        // Any address of the web tells which browser the owner of this Mac chose.
+        guard let anyPage = URL(string: "https://example.com/"),
+              let browser = NSWorkspace.shared.urlForApplication(toOpen: anyPage) else { return false }
+        do {
+            _ = try await NSWorkspace.shared.open([page], withApplicationAt: browser, configuration: .init())
+            return true
+        } catch {
+            return false
+        }
     }
 }
 

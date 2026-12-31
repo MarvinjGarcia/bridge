@@ -100,10 +100,14 @@ extension BridgeServer {
     /// The phone brings an image for the clipboard. It does not show as a transfer: copying is not
     /// something to keep an eye on.
     func collectPicture(_ id: String, bytes: Int64, over link: Link) async {
-        guard !id.isEmpty, id.count <= 64, (1...Int64(Picture.limit)).contains(bytes), carriers[id] == nil else {
+        guard !id.isEmpty, id.count <= 64, (1...Int64(Picture.limit)).contains(bytes), carriers[id] == nil,
+              !takingPicture
+        else {
             try? await link.send(.error(code: "refused"))
             return
         }
+        takingPicture = true
+        defer { takingPicture = false }
         let copy = desk.copyImage
         await carry(id, over: link) { report in
             try await link.send(.go)

@@ -29,7 +29,10 @@ public enum Message: Equatable, Sendable {
     case code(String)
     /// The address of a web page to open, as it came. `WebLink` says whether it is one.
     case open(url: String)
-    case opened
+    /// The page is open, or it waits in a notification because nobody is in front of this Mac.
+    case opened(later: Bool)
+    /// This Mac is going to sleep. It knocks when it wakes up.
+    case sleeping
     case announce(id: UUID?)
     case announcing(problem: String?)
     /// Where the phone listens for a knock, and what the knock has to say.
@@ -48,7 +51,7 @@ public enum Message: Equatable, Sendable {
     /// The icon that a `notification` names.
     case icon(id: String, png: Data)
     /// What the user answers from the Mac to a notification of the phone.
-    case reply(id: String, text: String)
+    case reply(id: String, text: String, chat: String? = nil)
     /// The phone gave the answer to the app.
     case replied(id: String)
     case error(code: String)
@@ -90,6 +93,8 @@ extension Message: Codable {
         var icon: String?
         var png: String?
         var ids: [String]?
+        var later: Bool?
+        var chat: String?
     }
 
     public init(from decoder: Decoder) throws {
@@ -138,7 +143,8 @@ extension Message: Codable {
             self = .clipPush(id: try required(wire.id, "id"), bytes: try required(wire.bytes, "bytes"))
         case "code": self = .code(try required(wire.text, "text"))
         case "open": self = .open(url: try required(wire.url, "url"))
-        case "opened": self = .opened
+        case "opened": self = .opened(later: wire.later ?? false)
+        case "sleeping": self = .sleeping
         case "announce": self = .announce(id: try wire.id.map { try required(UUID(uuidString: $0), "a valid id") })
         case "announcing": self = .announcing(problem: wire.problem)
         case "knock": self = .knock(port: try required(wire.port, "port"), token: try required(wire.token, "token"))
@@ -157,7 +163,7 @@ extension Message: Codable {
         case "notification":
             self = .notification(PhoneNotification(
                 id: try required(wire.id, "id"), app: wire.app ?? "", title: wire.title, text: wire.text,
-                canReply: wire.reply ?? false, iconName: wire.icon
+                canReply: wire.reply ?? false, iconName: wire.icon, chat: wire.chat
             ))
         case "notification_gone": self = .notificationGone(id: try required(wire.id, "id"))
         case "notifications": self = .notifications(ids: try required(wire.ids, "ids"))
@@ -168,7 +174,8 @@ extension Message: Codable {
             } else {
                 self = .unknown(type: wire.type)
             }
-        case "reply": self = .reply(id: try required(wire.id, "id"), text: try required(wire.text, "text"))
+        case "reply":
+            self = .reply(id: try required(wire.id, "id"), text: try required(wire.text, "text"), chat: wire.chat)
         case "replied": self = .replied(id: try required(wire.id, "id"))
         case "error": self = .error(code: try required(wire.code, "code"))
         default:
@@ -245,7 +252,10 @@ extension Message: Codable {
         case .open(let url):
             wire.type = "open"
             wire.url = url
-        case .opened: wire.type = "opened"
+        case .opened(let later):
+            wire.type = "opened"
+            wire.later = later ? true : nil
+        case .sleeping: wire.type = "sleeping"
         case .announce(let id):
             wire.type = "announce"
             wire.id = id?.uuidString
@@ -277,6 +287,7 @@ extension Message: Codable {
             wire.text = notification.text
             wire.reply = notification.canReply ? true : nil
             wire.icon = notification.iconName
+            wire.chat = notification.chat
         case .notificationGone(let id):
             wire.type = "notification_gone"
             wire.id = id
@@ -287,10 +298,11 @@ extension Message: Codable {
             wire.type = "icon"
             wire.id = id
             wire.png = png.base64EncodedString()
-        case .reply(let id, let text):
+        case .reply(let id, let text, let chat):
             wire.type = "reply"
             wire.id = id
             wire.text = text
+            wire.chat = chat
         case .replied(let id):
             wire.type = "replied"
             wire.id = id

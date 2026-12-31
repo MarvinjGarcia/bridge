@@ -113,6 +113,28 @@ final class FakeDoor: Sendable {
         #expect(await door.knocks().first == Self.token)
     }
 
+    @Test func aSleepingMacDoesNotKnock() async throws {
+        let mac = try await Mac(timing: Self.quick)
+        let door = try await FakeDoor()
+        let link = try await FakePhone().pair(with: try await mac.offer())
+        try await link.send(.knock(port: door.port, token: Self.token.base64URL))
+        try await link.send(.battery(level: 50, charging: false))
+        try await mac.wait { $0.battery != nil }
+
+        await mac.server.sleep()
+        #expect(try await link.receive() == .sleeping)
+        // The phone leaves, as it does when it hears that. Knocking now would bring it back to a
+        // Mac that is about to stop answering.
+        link.close()
+        try await mac.wait { $0.connection == .offline }
+        // And so would a change in the network on the way to sleep.
+        await mac.server.knock()
+        #expect(await door.knocks(within: .milliseconds(400)).isEmpty)
+
+        await mac.server.woke()
+        #expect(await door.knocks().first == Self.token)
+    }
+
     @Test func aForgottenPhoneGetsNoKnocks() async throws {
         let mac = try await Mac(timing: Self.quick)
         let door = try await FakeDoor()

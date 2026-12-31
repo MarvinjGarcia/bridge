@@ -81,7 +81,7 @@ swift test --package-path mac/BridgeKit
 cd android && ./gradlew :core:test :app:lintDebug
 ```
 
-`bridge-dev` is the Mac side without a window. With it, the Android tests also talk to the real code of the Mac:
+`bridge-dev` is the Mac side without a window, for test devices: it prints everything that arrives. With it, the Android tests also talk to the real code of the Mac:
 
 ```bash
 swift build --package-path mac/BridgeKit && cd android && BRIDGE_DEV="$PWD/../mac/BridgeKit/.build/debug/bridge-dev" ./gradlew :core:test
@@ -94,7 +94,8 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 ## Known limits
 
 - Both devices must be on the same network. Some office and hotel networks do not let devices talk to each other.
-- When the Mac wakes up it calls the phone, which connects again in a moment. On a network that does not let that call through, a phone with the screen off can take up to five minutes. Turning the screen on makes it connect at once.
+- When the Mac wakes up it calls the phone, which connects again in a moment. On a network that does not let that call through, a phone with the screen off can take up to fifteen minutes. Turning the screen on makes it connect within a minute, and opening the app at once.
+- Without Wi-Fi the phone does not look for the Mac, to save battery. With the phone as a hotspot for the Mac, open the app to connect.
 - Folders go from the Mac to the phone, not the other way: Android cannot share a folder.
 - Codes are found in messages in Spanish and English, and only if the notification shows the text of the message.
 - A notification dismissed on the Mac stays on the phone, and one that arrived while the Mac was away for more than two minutes is not shown later.
@@ -118,6 +119,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 6. Links that open on the other device (done)
 7. Fewer limits: folders, images in the clipboard, the cover of the music and a faster way back (done)
 8. Notifications of the phone on the Mac, with replies (done)
+9. A review of security and battery use before publishing (done)
 
 ## License
 

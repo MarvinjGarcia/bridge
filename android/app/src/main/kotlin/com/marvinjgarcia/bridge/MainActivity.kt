@@ -139,6 +139,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         BridgeService.start(this)
+        // Whoever opens the app wants the Mac now, wherever the phone thinks it is.
+        Wakeups.retryNow(this)
     }
 
     private fun tileState() = when {

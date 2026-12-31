@@ -154,7 +154,8 @@ final class Clipboard {
               width > 0, height > 0, width * height <= largestPicture else { return nil }
         var forms = [Form(kind: kind, data: image)]
         // Every app that pastes images takes a PNG. Not all of them take a JPEG, so it goes with a TIFF.
-        if kind == "public.jpeg", let tiff = NSBitmapImageRep(data: image)?
+        // Making it opens the whole image in memory, so the largest ones go as they came.
+        if kind == "public.jpeg", width * height <= largestForEveryApp, let tiff = NSBitmapImageRep(data: image)?
             .representation(using: .tiff, properties: [.compressionMethod: NSBitmapImageRep.TIFFCompression.lzw]) {
             forms.append(Form(kind: NSPasteboard.PasteboardType.tiff.rawValue, data: tiff))
         }
@@ -163,6 +164,8 @@ final class Clipboard {
 
     /// In pixels. More than the largest photo a phone takes.
     private nonisolated static let largestPicture = 120_000_000
+    /// In pixels. A photo of 50 megapixels takes 200 MB while it is open.
+    private nonisolated static let largestForEveryApp = 50_000_000
 
     struct Form: Sendable {
         let kind: String

@@ -6,8 +6,9 @@ import Foundation
 //     swift run bridge-dev <folder> [port]
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
-// copy <text>, secret <text>, play, pause, next, previous, knock, reply <id> <text>, quit. What arrives is
-// saved in <folder>/downloads.
+// copy <text>, secret <text>, play, pause, next, previous, knock, sleep, wake, reply <id> <text>,
+// reply-old <id> <text> (as someone who answers what the notification said before it changed), quit.
+// What arrives is saved in <folder>/downloads. It prints what arrives, so it is for test devices only.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -15,6 +16,21 @@ guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().firs
     exit(64)
 }
 
+/// The marks of the conversations of the notifications, in the order they came, by their name.
+final class Chats: @unchecked Sendable {
+    private let lock = NSLock()
+    private var marks: [String: [String?]] = [:]
+
+    func saw(_ chat: String?, in id: String) {
+        lock.withLock { if marks[id]?.last != .some(chat) { marks[id, default: []].append(chat) } }
+    }
+
+    func last(of id: String) -> String? { lock.withLock { marks[id]?.last ?? nil } }
+
+    func previous(of id: String) -> String? { lock.withLock { marks[id]?.dropLast().last ?? nil } }
+}
+
+let chats = Chats()
 setlinebuf(stdout)
 let server = BridgeServer(
     name: "bridge-dev",
@@ -33,13 +49,17 @@ let server = BridgeServer(
             print("announce \($0?.uuidString ?? "nothing")")
             return ProcessInfo.processInfo.environment["BRIDGE_PROBLEM"]
         },
+        // BRIDGE_LOCKED is a Mac with nobody in front of it.
         open: {
-            print("open \($0.absoluteString)")
-            return true
+            let locked = ProcessInfo.processInfo.environment["BRIDGE_LOCKED"] != nil
+            print("\(locked ? "kept" : "open") \($0.absoluteString)")
+            return locked ? .kept : .opened
         },
         notify: {
+            chats.saw($0.chat, in: $0.id)
             let icon = $0.icon.map { " icon=\($0.count)" } ?? ""
-            print("notification \($0.id) app=\"\($0.app)\" reply=\($0.canReply)\(icon) \"\($0.title ?? "")\" — \"\($0.text ?? "")\"")
+            let chat = $0.chat.map { " chat=\($0)" } ?? ""
+            print("notification \($0.id) app=\"\($0.app)\" reply=\($0.canReply)\(icon)\(chat) \"\($0.title ?? "")\" — \"\($0.text ?? "")\"")
         },
         withdraw: {
             switch $0 {
@@ -87,6 +107,8 @@ while let command = readLine() {
     case "stop": await server.stopRinging()
     case "check": Task.detached { await server.checkConnection(quickly: true) }
     case "knock": await server.knock()
+    case "sleep": await server.sleep()
+    case "wake": await server.woke()
     case "unpair": await server.unpair()
     case "cancel": await server.cancelEverything()
     case "quit": exit(0)
@@ -102,10 +124,14 @@ while let command = readLine() {
         } else {
             print("no such image")
         }
-    case let reply where reply.hasPrefix("reply "):
-        let words = reply.dropFirst(6).split(separator: " ", maxSplits: 1).map(String.init)
-        if words.count == 2 {
-            Task.detached { print("reply \(words[0]) \(await server.reply(to: words[0], with: words[1]) ? "given" : "failed")") }
+    case let reply where reply.hasPrefix("reply ") || reply.hasPrefix("reply-old "):
+        let words = reply.split(separator: " ", maxSplits: 2).map(String.init)
+        if words.count == 3 {
+            let chat = words[0] == "reply" ? chats.last(of: words[1]) : chats.previous(of: words[1])
+            Task.detached {
+                let given = await server.reply(to: words[1], with: words[2], chat: chat)
+                print("reply \(words[1]) \(given ? "given" : "failed")")
+            }
         } else {
             print("reply needs a name and a text")
         }

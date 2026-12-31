@@ -127,6 +127,12 @@ import Testing
         try await link.send(.replied(id: "another"))
         #expect(await lost == false)
 
+        // The answer says which conversation it was written for.
+        async let marked = mac.server.reply(to: "a4", with: "hola", chat: "c0ffee")
+        #expect(try await link.receive() == .reply(id: "a4", text: "hola", chat: "c0ffee"))
+        try await link.send(.replied(id: "a4"))
+        #expect(await marked)
+
         // Nothing to say, or a name that is not one.
         #expect(await mac.server.reply(to: "a1", with: " \n") == false)
         #expect(await mac.server.reply(to: "a 1", with: "hola") == false)
@@ -164,6 +170,10 @@ import Testing
 
         #expect(try decode(#"{"type":"reply","id":"a1","text":"Hola"}"#) == .reply(id: "a1", text: "Hola"))
         #expect(try encode(.reply(id: "a1", text: "Hola")) == #"{"id":"a1","text":"Hola","type":"reply"}"#)
+        // The mark of the conversation goes with the notification and comes back with the answer.
+        #expect(try decode(#"{"type":"notification","id":"a1","text":"a","chat":"c0ffee"}"#)
+            == .notification(PhoneNotification(id: "a1", app: "", text: "a", chat: "c0ffee")))
+        #expect(try encode(.reply(id: "a1", text: "Hola", chat: "c0ffee")) == #"{"chat":"c0ffee","id":"a1","text":"Hola","type":"reply"}"#)
         #expect(try decode(#"{"type":"replied","id":"a1"}"#) == .replied(id: "a1"))
         #expect(try encode(.replied(id: "a1")) == #"{"id":"a1","type":"replied"}"#)
     }

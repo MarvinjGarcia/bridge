@@ -302,6 +302,16 @@
         }
       }
     },
+    "Link from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace de %@"
+          }
+        }
+      }
+    },
     "Local connection · No account" : {
       "localizations" : {
         "es" : {

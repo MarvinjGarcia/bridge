@@ -1,5 +1,13 @@
 import Foundation
 
+/// What became of a page that the phone sent.
+public enum Opening: Sendable {
+    /// It is open in the browser.
+    case opened
+    /// Nobody is in front of this Mac, so it waits in a notification.
+    case kept
+}
+
 /// What the phone can ask this Mac to do outside of the server.
 public struct Desk: Sendable {
     /// Puts a text in the clipboard.
@@ -11,8 +19,8 @@ public struct Desk: Sendable {
     /// Makes this Mac visible over Bluetooth with that identifier, or hides it if there is none.
     /// Returns the problem, if there is one.
     var announce: @Sendable (UUID?) async -> String?
-    /// Opens a web page in the browser. Returns whether it could.
-    var open: @Sendable (URL) async -> Bool
+    /// Opens a web page in the browser, or keeps it for later. Nil if it could do neither.
+    var open: @Sendable (URL) async -> Opening?
     /// Shows a notification of the phone, or replaces the one with the same name.
     var notify: @Sendable (PhoneNotification) async -> Void
     /// Takes away the notifications of the phone that are no longer there.
@@ -23,7 +31,7 @@ public struct Desk: Sendable {
         copyImage: @escaping @Sendable (Data) async -> Bool,
         showCode: @escaping @Sendable (String) async -> Void,
         announce: @escaping @Sendable (UUID?) async -> String?,
-        open: @escaping @Sendable (URL) async -> Bool,
+        open: @escaping @Sendable (URL) async -> Opening?,
         notify: @escaping @Sendable (PhoneNotification) async -> Void,
         withdraw: @escaping @Sendable (Withdrawal) async -> Void
     ) {

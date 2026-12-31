@@ -13,7 +13,9 @@ const val PROTOCOL_VERSION = 1
 sealed interface Message {
     @Serializable
     @SerialName("pair")
-    data class Pair(val secret: String, val name: String) : Message
+    data class Pair(val secret: String, val name: String) : Message {
+        override fun toString() = "Pair"
+    }
 
     @Serializable
     @SerialName("paired")
@@ -127,7 +129,12 @@ sealed interface Message {
     /** The page is already open on the Mac. */
     @Serializable
     @SerialName("opened")
-    data object Opened : Message
+    data class Opened(val later: Boolean = false) : Message
+
+    /** The Mac is going to sleep. It will knock when it wakes up. */
+    @Serializable
+    @SerialName("sleeping")
+    data object Sleeping : Message
 
     /** Asks the Mac to show itself over Bluetooth with this identifier, or to stop if there is none. */
     @Serializable
@@ -204,6 +211,8 @@ sealed interface Message {
         val text: String? = null,
         val reply: Boolean = false,
         val icon: String? = null,
+        /** A mark of who or what it is about. An answer brings it back; see [Reply]. */
+        val chat: String? = null,
     ) : Message {
         /** What the user is told must not end up in a log. */
         override fun toString() = "Notification"
@@ -226,10 +235,14 @@ sealed interface Message {
         override fun toString() = "Icon"
     }
 
-    /** What the user answers from the Mac to a notification. */
+    /**
+     * What the user answers from the Mac to a notification. `chat` is the mark the notification
+     * had when the answer was written: apps reuse notifications, and an answer must never reach
+     * someone else.
+     */
     @Serializable
     @SerialName("reply")
-    data class Reply(val id: String, val text: String) : Message {
+    data class Reply(val id: String, val text: String, val chat: String? = null) : Message {
         override fun toString() = "Reply"
     }
 

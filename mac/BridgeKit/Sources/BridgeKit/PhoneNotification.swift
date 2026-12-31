@@ -22,10 +22,13 @@ public struct PhoneNotification: Equatable, Sendable {
     public var iconName: String?
     /// The icon as a PNG, once the one with that name has arrived.
     public var icon: Data?
+    /// A mark of the conversation it belongs to. An answer takes it back, so that the phone can
+    /// tell whether the notification is still about the same thing.
+    public var chat: String?
 
     public init(
         id: String, app: String, title: String? = nil, text: String? = nil,
-        canReply: Bool = false, iconName: String? = nil, icon: Data? = nil
+        canReply: Bool = false, iconName: String? = nil, icon: Data? = nil, chat: String? = nil
     ) {
         self.id = id
         self.app = app
@@ -34,6 +37,7 @@ public struct PhoneNotification: Equatable, Sendable {
         self.canReply = canReply
         self.iconName = iconName
         self.icon = icon
+        self.chat = chat
     }
 
     /// The texts come from the other device, so they are cut and cleaned before showing them.
@@ -45,6 +49,7 @@ public struct PhoneNotification: Equatable, Sendable {
         notification.title = Self.line(title, limit: Self.titleLimit)
         notification.text = Self.tidy(text, limit: Self.textLimit, keeping: .newlines)
         notification.iconName = iconName.flatMap { Self.isName($0) ? $0 : nil }
+        notification.chat = chat.flatMap { Self.isName($0) ? $0 : nil }
         // The picture is put by the server, from the icon that came with that name.
         notification.icon = nil
         return notification.title == nil && notification.text == nil ? nil : notification

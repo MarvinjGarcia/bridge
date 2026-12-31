@@ -40,7 +40,7 @@ The phone and the Mac belong to the same person and are paired, so whatever one 
 - Only the paired device can send. Any other gets an error before it can say what it brings.
 - A file appears in Downloads only when it is complete, and it never replaces another.
 - macOS marks what arrives as downloaded from outside, so Gatekeeper checks an app before it opens for the first time.
-- Any app on the phone can use the share menu, so it could send a file to the Mac if the user has it open. Android shows a message each time.
+- Any app on the phone can use the share menu, so it could send a file, a text or a link to the Mac if the user has it open. Android shows a message each time, and the Mac limits what a link can do; see "What a review before publishing changed".
 
 **Folders go from the Mac only.** Each file says in which folders it goes, and the phone creates them inside Downloads. A folder that arrives never mixes with one that was there: it gets a number, like a file. Hidden files stay behind, and so do links, which could point anywhere on the Mac. Android has no way to share a folder, so there is nothing to send from the phone.
 
@@ -83,13 +83,42 @@ Reading notifications is a broad permission: Android warns that the app can see 
 
 ## The Mac calls the phone when it comes back
 
-A phone with the screen off tries to connect less and less often, up to every five minutes, or it would spend the battery looking for a Mac that is asleep. That left the Mac waiting after it woke up.
+A phone with the screen off tries to connect less and less often, up to every fifteen minutes, or it would spend the battery looking for a Mac that is asleep. That left the Mac waiting after it woke up.
 
 Now the phone leaves the Mac a way to call it: a UDP port and a random token that changes with each session. When the Mac has no session it sends the token there, and the phone connects at once. It costs nothing while they are connected, and almost nothing while they are not: an open port that gets a datagram now and then. Android delivers it even while the phone dozes, because the app has a service in the foreground.
 
 - **The datagram proves nothing and asks for nothing.** It only makes the phone try sooner what it was going to try anyway, over the same TLS and with the same pinned keys. Whoever copies the token from the network can make the phone try 12 times, and no more.
 - **The phone never answers a datagram,** so it cannot be used to find phones or to make them send traffic to someone else.
 - **If the datagram does not arrive,** because the network does not let devices talk like that or the phone changed its address, everything works as before: the phone connects on its next try, or when the screen turns on.
+
+## The phone does not look for a Mac that is not there
+
+A phone is away from its Mac most of the day, and the Mac is asleep most of the night. What the app does then is what its battery pays for, more than anything it does while they are connected. A review before publishing found that it was doing too much: the alarm that woke it up for the next attempt was taken for news and started the short waits again, so with the screen off it never got past one attempt a minute. It also tried over mobile data, where the Mac cannot be, and every look at the phone started the whole series again.
+
+- **No Wi-Fi, no attempts.** The Mac is reached over the local network. Without Wi-Fi the phone waits for a network, with no timer and no alarm.
+- **News starts the short waits; time does not.** A new Wi-Fi network, a call from the Mac or the user asking for something are reasons to believe the Mac is there. An alarm going off is only the same wait, seen by a phone that was asleep.
+- **A look at the phone is one attempt,** at most one a minute. People look at their phone a hundred times a day, and almost never next to their Mac.
+- **A failed attempt is short.** Looking for the Mac in the network takes 3 seconds unless there is news, when it takes 8.
+- **The Mac says when it goes to sleep,** and then the phone stops looking and waits for its call. Without that it believed it was connected for four minutes and then tried nine times in the next half hour.
+- **The last wait is fifteen minutes.** It only matters when nothing told the phone that the Mac was back, which is the case the call of the Mac exists for.
+- **The log says why it tried,** in one line with the reason and nothing else, so that a phone that spends battery can be asked what woke it up.
+
+What is lost: with the phone as a hotspot for the Mac there is no Wi-Fi network on the phone, so it connects only when the app is opened or something is shared. And a phone that the call of the Mac does not reach, on a network that does not let devices talk like that, can take up to fifteen minutes with the screen off.
+
+Measured on a Pixel 8 before these changes, a night away from the Mac cost 0.7% of what the phone spent, because Android itself held the app back. The changes are for the day, when it does not.
+
+## What a review before publishing changed
+
+- **The debug build pairs from a terminal, and only from there.** It has a screen that takes a pairing code from `adb`, because an emulator cannot scan one. Any app of the phone could start it too, and pair an unpaired phone with a computer of its choice. Now it asks for a permission that `adb` has and no app can get.
+- **A page from the phone opens in the browser, and only there.** Left to macOS, an address that an installed app claims as its own opens that app, and what the phone sends must never start a program. The Mac asks which browser is the default and opens the page with it.
+- **Not on a locked Mac, and not one after another.** Any app of the phone can share an address with this one, as with any other app, so the Mac is where the limits are: with the screen locked the page waits in a notification, and the Mac takes one page every 3 seconds.
+- **An answer is for whoever the notification was about.** Apps reuse a notification for another conversation. The answer goes back with a mark of the conversation it was written for, and the phone drops it if the notification is about something else by then.
+- **Callers who say nothing cannot keep the phone out.** Eight silent connections used to fill every place for as long as they were renewed. Now an address gets 6 places of 24, and a full house lets go of whoever has waited longest.
+- **A size is a claim.** A file with no end would have filled the disk, so the room is checked again while it arrives. Images for the clipboard, which are whole in memory, come one at a time, and the largest ones are not opened to make a second copy in another format.
+- **An address must read as what it is.** One with characters that cannot be seen or that turn the letters around is not a link for either side.
+- **Logs say less.** A failure to read a file of another app is logged by its kind, not with the address of the file, and a pairing code never prints its secret.
+
+Left as it was, and why: the Mac announces itself and listens on every network it joins, because it has no way to know which one is home, and all a stranger gets there is an error after the TLS handshake. And the debug tool `bridge-dev` prints what arrives, texts included, because that is what it is for: it is for test devices.
 
 ## The Mac controls the music of the phone
 
@@ -129,7 +158,7 @@ It uses the same permission to read notifications as the codes and the music, an
 
 **Only the address of a web page is opened.** It is the one thing each device does because the other says so and without asking, so it is kept narrow: `http` or `https`, with the name of a server and nothing before it that could show one name and go to another. Both sides check it again when it arrives, whatever the other side says it checked.
 
-**On the Mac the page opens at once; on the phone it is a notification.** Android does not let an app that is not in front open a screen. A notification also works with the phone locked, and it shows where the link goes before anything opens.
+**On the Mac the page opens at once; on the phone it is a notification.** Android does not let an app that is not in front open a screen. A notification also works with the phone locked, and it shows where the link goes before anything opens. A locked Mac does the same as the phone: the page waits in a notification, and the phone says so.
 
 **What is shared is a link only if it is the address, alone or after a short title.** That is how browsers, maps and the news share a page. A note that has an address in the middle is a text and is copied, and so is a selected text, even if it is an address: whoever selects it wants those letters.
 

@@ -59,18 +59,19 @@ The first message from the phone is `pair` or `hello`, or `push`, `pull` or `cli
 | `clip_offer` | Mac → phone | `id`, `bytes` |
 | `code` | phone → Mac | `text` |
 | `open` | both | `url` |
-| `opened` | Mac → phone | |
+| `opened` | Mac → phone | `later` (optional) |
+| `sleeping` | Mac → phone | |
 | `announce` | phone → Mac | `id` (optional) |
 | `announcing` | Mac → phone | `problem` (optional) |
 | `copied` | Mac → phone | |
 | `music` | phone → Mac | `title`, `artist`, `playing`, `next`, `previous`, `art`, all optional |
 | `art` | phone → Mac | `id`, `jpeg` |
 | `play`, `pause`, `next`, `previous` | Mac → phone | |
-| `notification` | phone → Mac | `id`, `app`, `title`, `text`, `reply`, `icon`, the last four optional |
+| `notification` | phone → Mac | `id`, `app`, `title`, `text`, `reply`, `icon`, `chat`, the last five optional |
 | `icon` | phone → Mac | `id`, `png` |
 | `notification_gone` | phone → Mac | `id` |
 | `notifications` | phone → Mac | `ids` |
-| `reply` | Mac → phone | `id`, `text` |
+| `reply` | Mac → phone | `id`, `text`, `chat` (optional) |
 | `replied` | phone → Mac | `id` |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
@@ -80,13 +81,22 @@ The phone sends `knock`, `notifications`, `battery`, `ring_state` and `music` ri
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
 
+A connection has 10 seconds to say who it is. The Mac lets 6 of them from one address wait at the same time, and 24 in all. One more from an address that has its 6 is closed, and when the 24 are taken the one that has waited longest is closed, so that callers who say nothing cannot keep the phone out.
+
 ## Coming back
 
-When the session breaks, the phone tries again after 1, 2, 5, 15 and 30 seconds, then after 1, 2 and 5 minutes, and from then on every 5 minutes. With the screen off, that could leave the Mac waiting for minutes after it wakes up. So the Mac can call the phone.
+When the session breaks, the phone tries again after 1, 2, 5, 15 and 30 seconds, then after 1, 2 and 5 minutes, and from then on every 15 minutes. A phone spends most of the day away from its Mac, so the rest of what it does is about not looking for it in vain:
+
+- **Without Wi-Fi it does not try,** and it sets no alarm to wake up. It tries when a Wi-Fi network appears, and then the waits start again from the shortest one.
+- **Turning the screen on is worth one attempt,** if the last one was more than a minute ago. It does not start the waits again.
+- **Opening the app, sharing something with the Mac or a call from the Mac** makes it try at once, with or without Wi-Fi, and starts the waits again.
+- **A Mac that goes to sleep says `sleeping`** in the session. The phone closes the connection and goes straight to the longest wait.
+
+With waits that long the Mac could wait for minutes after it wakes up. So the Mac can call the phone.
 
 The phone listens on a UDP port, and at the start of each session it sends `knock` with that `port` and a `token` it has just made up: 16 random bytes in base64url. The Mac keeps both, with the address the session came from, next to the key of the phone.
 
-Whenever the Mac has no session it sends that token to that address and port, as a datagram with nothing else in it: when it starts, when the network comes back, when it wakes up and when a session ends. It sends it six times, 0, 1, 2, 4, 8 and 15 seconds apart, and stops as soon as the phone connects.
+Whenever the Mac has no session it sends that token to that address and port, as a datagram with nothing else in it: when it starts, when the network comes back, when it wakes up and when a session ends. Between `sleeping` and waking up it does not call. It sends it six times, 0, 1, 2, 4, 8 and 15 seconds apart, and stops as soon as the phone connects.
 
 A phone that gets its token while it has no session tries to connect at once. A token is good for 12 tries, and each session brings a new one. If the phone believes it is connected, it sends a `pong` nobody asked for, at most every 30 seconds, which fails at once if the session is dead. Any other datagram is ignored, and the phone never answers one: all a stranger learns is that the port is open.
 
@@ -106,9 +116,9 @@ Whoever receives checks how the content starts and that the system can open it a
 
 ## Links
 
-`open` carries the address of a web page for the other device to open. It must be a whole `http` or `https` address with the name of a server, without a user or a password before it, with no spaces and 4,096 bytes long at most. Anything else is ignored, so that a paired device can never start a program or open a file on the other one.
+`open` carries the address of a web page for the other device to open. It must be a whole `http` or `https` address with the name of a server, without a user or a password before it, with no spaces and 4,096 bytes long at most. It has no control characters, none that cannot be seen or that turn the letters around, and no space of any kind, because the address is shown before it opens and must read as what it is. Anything else is ignored, so that a paired device can never start a program or open a file on the other one.
 
-The Mac opens it in the browser and answers `opened` once it is open, so that the phone can tell the user. The phone shows a notification with the address, which opens it when touched, and does not answer.
+The Mac opens it in the browser, and only there, and answers `opened` once it is open, so that the phone can tell the user. With its screen locked the Mac keeps the page in a notification that opens it when clicked, and answers `opened` with `later` true. It takes one page every 3 seconds: any other that arrives sooner is ignored and gets no answer. The phone shows a notification with the address, which opens it when touched, and does not answer.
 
 ## One-time codes
 
@@ -126,13 +136,13 @@ The Mac shows 200 characters of each text at most. With `play`, `pause`, `next` 
 
 ## Notifications
 
-`notification` carries what an app of the phone says in a notification, only for the apps the user chose there. `id` names it: 1 to 64 letters, digits, `-` or `_`, the same each time that notification changes, so the Mac replaces what it showed. `app` is the name of the app, `title` who writes or what it is about, and `text` what it says. One with neither `title` nor `text` is ignored. The Mac shows 64 characters of `app`, 200 of `title` and 2,000 of `text` at most. `reply` is true when the app takes a written answer.
+`notification` carries what an app of the phone says in a notification, only for the apps the user chose there. `id` names it: 1 to 64 letters, digits, `-` or `_`, the same each time that notification changes, so the Mac replaces what it showed. `app` is the name of the app, `title` who writes or what it is about, and `text` what it says. One with neither `title` nor `text` is ignored. The Mac shows 64 characters of `app`, 200 of `title` and 2,000 of `text` at most. `reply` is true when the app takes a written answer, and then `chat` is a mark of who or what the notification is about: 16 hexadecimal digits that are the same for the same conversation.
 
 `icon` names the icon of the app. It travels apart, once in each session: before the first `notification` that names it, the phone sends `icon` with that `id` and the picture in `png`, a PNG in base64 of 65,536 bytes at most, which the phone makes 96 pixels wide. The Mac keeps 48 of them in a session, and an `icon` that is not a PNG is ignored.
 
 `notification_gone` says that a notification left the phone, whoever took it away, and the Mac takes it away too. `notifications` lists in `ids` the ones that are still on the phone, 500 at most: the Mac takes away any other it shows. The phone sends it when the session begins, because the Mac keeps what it showed while the phone was away, when Android lets the app see the notifications again, and whenever the user turns them off or leaves an app out. With them off the list is empty.
 
-`reply` carries in `text` what the user answered on the Mac to the notification `id`, 4,000 characters at most. The phone gives it to the app and answers `replied` with the same `id`. It answers nothing if the notification is no longer there or the app does not take it, and after 8 seconds the Mac tells the user that the answer was not sent.
+`reply` carries in `text` what the user answered on the Mac to the notification `id`, 4,000 characters at most. `chat` is the mark the notification had when the user wrote the answer. The phone gives the text to the app and answers `replied` with the same `id`. It answers nothing if the notification is no longer there, if its mark is now another one, because apps reuse notifications and an answer must never reach someone else, or if the app does not take it. After 8 seconds the Mac tells the user that the answer was not sent.
 
 ## Files
 
@@ -142,10 +152,11 @@ Files travel in a connection of their own, so that a large one does not delay th
 
 **From the Mac.** The Mac sends `offer` in the session. The phone opens a connection and sends `pull` with the `id`. Then come the files, and at the end the phone answers `received`. An offer expires after 20 seconds, and after that `pull` gets the error `gone`.
 
-Each file is a message `file`, with `name` and `size`, followed by its content in pieces. A file that was inside a folder also has `folder`: the names of the folders it goes in, from the one that was sent down, with `/` between them. The Mac sends a folder with everything inside, except hidden files and links, and leaves out the folders that are empty. A piece is a 4-byte big-endian length and that many bytes, 1,048,576 at most. A piece of length 0 is the end of the file. `size` and `bytes` are only for showing the progress, and are missing when some app does not know them.
+Each file is a message `file`, with `name` and `size`, followed by its content in pieces. A file that was inside a folder also has `folder`: the names of the folders it goes in, from the one that was sent down, with `/` between them. The Mac sends a folder with everything inside, except hidden files and links, and leaves out the folders that are empty. A piece is a 4-byte big-endian length and that many bytes, 1,048,576 at most. A piece of length 0 is the end of the file. `size` and `bytes` are only for showing the progress, and are missing when some app does not know them. They are the word of the other side, so whoever receives looks again at the room that is left every 8 MiB, and ends the transfer with `no_space` before the disk is full.
 
 - A file without its last piece is incomplete, and whoever receives it deletes it.
 - Whoever receives a name removes from it anything that could point to another folder or hide the file, and never replaces a file that exists. Each name in `folder` gets the same treatment, so a folder can only go deeper into Downloads. If there is already a folder with the name of the one that arrives, the new one gets a number.
 - A transfer has 10,000 files at most. The Mac does not offer more, and says so.
+- Each side takes 4 transfers from the other at the same time, and one image for the clipboard.
 - To cancel, or if a side cannot go on, it sends `cancel` in the session and then closes the connection of the files. Without that message, a closed connection means that the network failed.
 - Either side closes a connection that has not moved in 30 seconds.

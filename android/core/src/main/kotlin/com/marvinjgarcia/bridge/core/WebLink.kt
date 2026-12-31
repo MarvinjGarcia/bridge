@@ -19,10 +19,20 @@ object WebLink {
      */
     fun parse(text: String): String? {
         val address = text.trim()
-        if (address.toByteArray().size > LIMIT || address.any { it.isISOControl() }) return null
+        if (address.toByteArray().size > LIMIT || address.codePoints().anyMatch(::misleads)) return null
         val parts = shape.matchEntire(address) ?: return null
         // Android looks for the app that opens it by the exact letters.
         return parts.groupValues[1].lowercase() + parts.groupValues[2]
+    }
+
+    /**
+     * The address is shown before it opens. What cannot be seen, turns the letters around or
+     * looks like a space would make it read as another one.
+     */
+    private fun misleads(character: Int) = when (Character.getType(character).toByte()) {
+        Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
+        Character.SPACE_SEPARATOR -> true
+        else -> false
     }
 
     /**

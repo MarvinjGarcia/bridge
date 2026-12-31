@@ -13,7 +13,7 @@ public struct WebLink: Equatable, Sendable {
     public init?(_ text: String) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.utf8.count <= Self.limit,
-              !text.unicodeScalars.contains(where: { $0.properties.isWhitespace || $0.value < 0x20 || $0.value == 0x7F }),
+              !text.unicodeScalars.contains(where: Self.misleads),
               let parts = URLComponents(string: text),
               let scheme = parts.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = parts.host, !host.isEmpty,
@@ -21,6 +21,15 @@ public struct WebLink: Equatable, Sendable {
               let url = parts.url
         else { return nil }
         self.url = url
+    }
+
+    /// The address is shown before it opens. What cannot be seen, turns the letters around or looks
+    /// like a space would make it read as another one.
+    private static func misleads(_ character: Unicode.Scalar) -> Bool {
+        switch character.properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator, .spaceSeparator: true
+        default: character.properties.isWhitespace
+        }
     }
 
     /// As it travels.

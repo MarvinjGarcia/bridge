@@ -115,6 +115,7 @@
     <string name="links_to_phone_title">Open here</string>
     <string name="links_to_phone_text">Drop a link on the %1$s icon in the menu bar of your Mac, and touch the notification that arrives here.</string>
     <string name="opened_on_mac">Opened on your Mac</string>
+    <string name="link_waits_on_mac">Your Mac is locked. The link waits for you there.</string>
     <string name="link_title">Open the link from your Mac</string>
 
     <!-- Codes -->

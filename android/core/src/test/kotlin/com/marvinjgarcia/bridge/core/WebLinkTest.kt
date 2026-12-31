@@ -15,6 +15,7 @@ class WebLinkTest {
             "https://ñandú.example/camino/ñ?q=café" to "https://ñandú.example/camino/ñ?q=café",
             "https://192.168.1.20:8080/" to "https://192.168.1.20:8080/",
             "https://example.com?q=1" to "https://example.com?q=1",
+            "https://example.com/😀" to "https://example.com/😀",
         )
         pages.forEach { (text, address) -> assertEquals(text, address, WebLink.parse(text)) }
         val long = "https://example.com/" + "a".repeat(3_000)
@@ -29,6 +30,9 @@ class WebLinkTest {
             // Shows one name and goes to another.
             "https://bank.example@evil.example/", "https://user:secret@example.com/", "https://bank.example\\@evil.example/",
             "https://example.com/" + "a".repeat(WebLink.LIMIT),
+            // Reads as another address: letters turned around, what cannot be seen, a space that is not one.
+            "https://example.com/\u202Egnp.exe", "https://exam\u200Bple.com/", "https://example.com/a\u00A0b",
+            "https://example.com/a\u2003b", "https://example.com/\uDB40\uDC01",
         )
         others.forEach { assertNull(it, WebLink.parse(it)) }
     }

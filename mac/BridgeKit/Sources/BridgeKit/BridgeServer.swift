@@ -19,6 +19,9 @@ public actor BridgeServer {
         public var offerAnswer = Duration.seconds(20)
         /// How long the phone has to say that it gave an answer to its app.
         public var replyAnswer = Duration.seconds(8)
+        /// The least time between two pages that the phone opens here. Nobody shares that fast, and
+        /// without it an app of the phone could fill the browser.
+        public var pageEvery = Duration.seconds(3)
         /// How long a transfer can go without moving.
         public var stalled = Duration.seconds(30)
         /// How long to wait before each knock on the door of the phone. A Mac that has just woken up
@@ -67,6 +70,10 @@ public actor BridgeServer {
     /// Where to knock when the phone is not connected.
     private var door: Door?
     private var knocking: Task<Void, Never>?
+    /// Between the notice that this Mac goes to sleep and the one that it woke up.
+    private var asleep = false
+    /// When the phone last opened a page here.
+    private var lastPage: ContinuousClock.Instant?
     /// The last cover the phone sent in this session.
     private var cover: Cover?
     /// The icons of the apps that notified in this session.
@@ -79,15 +86,26 @@ public actor BridgeServer {
     var outbox: [String: [Outgoing]] = [:]
     /// The offer of the last image copied here, if the phone has not come for it.
     var pictureOffer: String?
+    /// An image of the phone is on its way to the clipboard. Each one is whole in memory, so they
+    /// come one at a time.
+    var takingPicture = false
     var carriers: [String: Carrier] = [:]
     private var listener: NWListener?
     private var listening: Task<Void, Never>?
     private var port: NWEndpoint.Port
     /// The port in use, once the listener is ready. Until then the system reports 0.
     private var openPort: UInt16?
-    /// Connections that have not proved who they are yet.
-    private var strangers = 0
-    private let strangerLimit = 8
+    /// Connections that have not proved who they are yet, the one that has waited longest first.
+    private var strangers: [Stranger] = []
+    private let strangerLimit = 24
+    /// How many of them can come from the same address. The phone opens a few at once.
+    private let strangerLimitEach = 6
+
+    private struct Stranger {
+        let id = UUID()
+        let from: String
+        let link: Link
+    }
 
     public init(
         name: String,
@@ -221,12 +239,12 @@ public actor BridgeServer {
 
     /// Answers a notification of the phone with a text. Returns whether the phone said that it gave
     /// it to the app. Without that, whoever wrote it has to know that it may not have left.
-    public func reply(to id: String, with text: String) async -> Bool {
+    public func reply(to id: String, with text: String, chat: String? = nil) async -> Bool {
         guard let session, PhoneNotification.isName(id), let text = PhoneNotification.reply(text) else { return false }
         unanswered.insert(id)
         defer { unanswered.remove(id) }
         do {
-            try await session.link.send(.reply(id: id, text: text))
+            try await session.link.send(.reply(id: id, text: text, chat: chat))
             let limit = ContinuousClock.now + timing.replyAnswer
             while unanswered.contains(id), ContinuousClock.now < limit {
                 try await Task.sleep(for: .milliseconds(40))
@@ -250,13 +268,27 @@ public actor BridgeServer {
     /// connected, or if it has never said where to knock.
     public func knock() {
         knocking?.cancel()
-        guard listening != nil, phone != nil, session == nil, let door else { return }
+        guard listening != nil, phone != nil, session == nil, !asleep, let door else { return }
         knocking = Task {
             for pause in timing.knocks {
                 guard (try? await Task.sleep(for: pause)) != nil, session == nil, door == self.door else { return }
                 door.knock(on: queue)
             }
         }
+    }
+
+    /// This Mac is about to sleep. The phone is told, so that it stops looking for a Mac that will
+    /// not answer: it would spend its battery on that. From here on only `woke` knocks again.
+    public func sleep() async {
+        knocking?.cancel()
+        asleep = true
+        try? await session?.link.send(.sleeping)
+    }
+
+    /// This Mac is awake again, and the phone may have given up on it while it slept.
+    public func woke() {
+        asleep = false
+        knock()
     }
 
     /// Checks at once that the phone is still there. A phone that loses the Wi-Fi cannot say goodbye,
@@ -324,15 +356,27 @@ public actor BridgeServer {
         throw CancellationError()
     }
 
+    /// One address cannot take every place. And when all are taken, whoever has waited longest
+    /// leaves: a caller that says nothing loses its place to one that may be the phone.
     private func accept(_ connection: NWConnection) {
-        guard strangers < strangerLimit else { return connection.cancel() }
-        strangers += 1
-        Task { await serve(Link(connection)) }
+        let from = Self.origin(of: connection)
+        guard strangers.count(where: { $0.from == from }) < strangerLimitEach else { return connection.cancel() }
+        if strangers.count >= strangerLimit { strangers.removeFirst().link.close() }
+        let stranger = Stranger(from: from, link: Link(connection))
+        strangers.append(stranger)
+        Task { await serve(stranger) }
+    }
+
+    /// The address without the port, which changes with each connection.
+    private static func origin(of connection: NWConnection) -> String {
+        guard case .hostPort(let host, _) = connection.endpoint else { return "" }
+        return "\(host)"
     }
 
     // MARK: Session
 
-    private func serve(_ link: Link) async {
+    private func serve(_ stranger: Stranger) async {
+        let link = stranger.link
         defer { link.close() }
         let timeout = Task {
             try await Task.sleep(for: timing.handshake)
@@ -340,7 +384,7 @@ public actor BridgeServer {
         }
         let caller = (try? await authenticate(link)) ?? .stranger
         timeout.cancel()
-        strangers -= 1
+        strangers.removeAll { $0.id == stranger.id }
         switch caller {
         case .stranger: break
         case .session: await converse(link)
@@ -421,6 +465,17 @@ public actor BridgeServer {
         knock()
     }
 
+    /// A page that the phone sent. The phone is told only what really happened, so it can say so.
+    private func open(_ page: WebLink, for link: Link) async {
+        if let lastPage, lastPage.duration(to: .now) < timing.pageEvery { return }
+        lastPage = .now
+        switch await desk.open(page.url) {
+        case .opened: try? await link.send(.opened(later: false))
+        case .kept: try? await link.send(.opened(later: true))
+        case nil: break
+        }
+    }
+
     private func handle(_ message: Message, from link: Link) async {
         switch message {
         case .battery(let level, let charging):
@@ -439,8 +494,7 @@ public actor BridgeServer {
         case .code(let code) where Desk.isCode(code):
             await desk.showCode(code)
         case .open(let text):
-            // The phone is told only when the page is really open, so it can say so.
-            if let page = WebLink(text), await desk.open(page.url) { try? await link.send(.opened) }
+            if let page = WebLink(text) { await open(page, for: link) }
         case .music(let music):
             var music = music?.tidied
             if let cover, cover.id == music?.art { music?.cover = cover.jpeg }

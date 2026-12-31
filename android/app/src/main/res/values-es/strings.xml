@@ -109,6 +109,7 @@
     <string name="links_to_phone_title">Abrir aquí</string>
     <string name="links_to_phone_text">Suelta un enlace sobre el ícono de %1$s en la barra de menús de tu Mac y toca la notificación que llega aquí.</string>
     <string name="opened_on_mac">Abierto en tu Mac</string>
+    <string name="link_waits_on_mac">Tu Mac está bloqueada. El enlace te espera ahí.</string>
     <string name="link_title">Abrir el enlace de tu Mac</string>
 
     <string name="codes_lead">Cuando llega un código por SMS, WhatsApp o correo, tu Mac lo muestra con un botón para copiarlo.</string>

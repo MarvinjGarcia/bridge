@@ -63,8 +63,18 @@ class Downloads(private val context: Context) {
             throw e
         }
         private var kept = false
+        private var unchecked = 0
 
-        override fun write(piece: ByteArray, length: Int) = noticingFullDisk { output.write(piece, 0, length) }
+        override fun write(piece: ByteArray, length: Int) {
+            noticingFullDisk { output.write(piece, 0, length) }
+            // The size the Mac announced is only its word, so the room is looked at again on the
+            // way. Otherwise a file with no end would fill the phone.
+            unchecked += length
+            if (unchecked >= ROOM_EVERY) {
+                unchecked = 0
+                if (!hasRoom(0)) throw TransferException(TransferException.Reason.NO_SPACE)
+            }
+        }
 
         override fun keep() {
             noticingFullDisk { output.close() }
@@ -94,6 +104,9 @@ class Downloads(private val context: Context) {
     private companion object {
         /** What must be left free after a transfer. */
         const val MARGIN = 100_000_000L
+
+        /** How much arrives between two looks at the room that is left. */
+        const val ROOM_EVERY = 8 * 1_048_576
     }
 }
 

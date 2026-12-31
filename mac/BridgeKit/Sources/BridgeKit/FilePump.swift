@@ -10,6 +10,9 @@ enum FilePump {
 
     typealias Report = @Sendable (Event) async -> Void
 
+    /// How much arrives between two looks at the room that is left.
+    private static let roomEvery = 8 * 1_048_576
+
     static func send(_ files: [Outgoing], over link: Link, report: @escaping Report) async throws {
         var meter = Meter(report: report)
         for file in files {
@@ -45,6 +48,7 @@ enum FilePump {
 
     static func receive(_ count: Int, into inbox: Inbox, from link: Link, report: @escaping Report) async throws {
         var meter = Meter(report: report)
+        var unchecked = 0
         for _ in 0..<count {
             // The phone has no way to send a folder, so here every file goes to the same place.
             guard case .file(let name, _, _) = try await link.receive() else { throw Transfer.Failure.interrupted }
@@ -54,6 +58,13 @@ enum FilePump {
                 while let data = try await link.receiveChunk() {
                     try saving { try output.write(contentsOf: data) }
                     await meter.add(data.count)
+                    // The size the phone announced is only its word, so the room is looked at again
+                    // on the way. Otherwise a file with no end would fill the disk.
+                    unchecked += data.count
+                    if unchecked >= roomEvery {
+                        unchecked = 0
+                        guard inbox.hasRoom(for: 0) else { throw Transfer.Failure.noSpace }
+                    }
                 }
                 let place = try saving {
                     try output.close()

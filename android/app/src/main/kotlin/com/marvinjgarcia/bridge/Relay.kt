@@ -171,7 +171,8 @@ class Relay(private val context: Context, private val controller: BridgeControll
             // The Mac keeps only some, so past that number all of them are sent again.
             if (icon != null && sent.size >= ICONS_LIMIT) sent.clear()
             if (icon != null && sent.add(icon.id)) controller.tell(Message.Icon(icon.id, icon.png))
-            controller.tell(Message.Notification(id, nameOf(app), said.title, said.text, answerable, icon?.id))
+            val chat = Names.of(said.title.orEmpty()).takeIf { answerable }
+            controller.tell(Message.Notification(id, nameOf(app), said.title, said.text, answerable, icon?.id, chat))
             controller.crossed(Traffic.TO_MAC)
         }
     }
@@ -190,6 +191,12 @@ class Relay(private val context: Context, private val controller: BridgeControll
         controller.scope.launch(line) {
             val posted = active().firstOrNull { Names.of(it.key) == message.id } ?: return@launch
             if (posted.packageName !in state.apps) return@launch
+            // Apps reuse notifications. If this one is about someone else by now, the answer is
+            // not for them: the Mac hears nothing, and tells its user that it did not leave.
+            if (message.chat != null && message.chat != Names.of(about(posted.notification).orEmpty())) {
+                Log.i(BridgeController.TAG, "That notification is about something else now")
+                return@launch
+            }
             val action = replyAction(posted.notification) ?: return@launch
             val inputs = action.remoteInputs ?: return@launch
             val answer = Bundle()
@@ -276,22 +283,32 @@ class Relay(private val context: Context, private val controller: BridgeControll
 
     private fun read(notification: Notification): Said? {
         val extras = notification.extras
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE).clean(TITLE_LIMIT)
+        val about = about(notification)
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         if (chat != null && chat.messages.isNotEmpty()) {
             // After an answer the last message is the one of the user, and that is no news.
             val message = chat.messages.lastOrNull { !it.isFrom(chat.user) } ?: return null
             val text = message.text.clean(TEXT_LIMIT) ?: return null
             val sender = message.person?.name.clean(TITLE_LIMIT)
-            val group = chat.conversationTitle.clean(TITLE_LIMIT)
             val time = message.timestamp.takeIf { it > 0 }
             // In a group the title is the group, so the text says who writes.
-            return if (group != null && sender != null && group != sender) Said(group, "$sender: $text", time)
-            else Said(sender ?: group ?: title, text, time)
+            return Said(about, if (sender != null && sender != about) "$sender: $text" else text, time)
         }
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
             .clean(TEXT_LIMIT)
-        return if (title == null && text == null) null else Said(title, text, null)
+        return if (about == null && text == null) null else Said(about, text, null)
+    }
+
+    /**
+     * Who or what a notification is about, which is its title on the Mac: the group, whoever
+     * writes, or what the app put as title. An answer is for them and for nobody else.
+     */
+    private fun about(notification: Notification): String? {
+        val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).clean(TITLE_LIMIT)
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+        if (chat == null || chat.messages.isEmpty()) return title
+        val sender = chat.messages.lastOrNull { !it.isFrom(chat.user) }?.person?.name.clean(TITLE_LIMIT)
+        return chat.conversationTitle.clean(TITLE_LIMIT) ?: sender ?: title
     }
 
     /** The one that takes a text, which some apps keep among the ones they have for a watch. */

@@ -84,6 +84,11 @@ class FileTransfers(private val context: Context, private val controller: Bridge
     suspend fun receive(offer: Message.Offer) = withContext(Dispatchers.IO) {
         val bytes = offer.bytes ?: 0
         if (offer.count !in 1..COUNT_LIMIT || bytes < 0 || transfers.value.any { it.id == offer.id }) return@withContext
+        // Each one holds a connection and the phone awake, so a Mac cannot start as many as it likes.
+        if (transfers.value.count { it.incoming && it.active } >= INCOMING_LIMIT) {
+            controller.tell(Message.Cancel(offer.id))
+            return@withContext
+        }
         _transfers.update { it + Transfer(offer.id, incoming = true, offer.count, offer.bytes) }
         if (!downloads.hasRoom(bytes)) {
             controller.tell(Message.Cancel(offer.id, Reason.NO_SPACE.code))
@@ -134,7 +139,8 @@ class FileTransfers(private val context: Context, private val controller: Bridge
             }
             finish(id, Transfer.State.DONE)
         } catch (e: TransferException) {
-            Log.w(BridgeController.TAG, "Could not go on with the files", e)
+            // Only the reason: what caused it may name a file of another app.
+            Log.w(BridgeController.TAG, "Could not go on with the files: ${e.reason.code}")
             finish(id, stateOf(e.reason.code))
         } catch (e: RefusedException) {
             Log.w(BridgeController.TAG, "The Mac refused the files", e)
@@ -222,6 +228,9 @@ class FileTransfers(private val context: Context, private val controller: Bridge
 
     private companion object {
         const val COUNT_LIMIT = 10_000
+
+        /** As many as the Mac takes from this phone at once. */
+        const val INCOMING_LIMIT = 4
         const val WAKE_LIMIT_MS = 3_600_000L
         val STALL_LIMIT = 30.seconds
     }

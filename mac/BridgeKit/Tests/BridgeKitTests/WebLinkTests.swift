@@ -20,6 +20,9 @@ import Testing
             "https://bank.example@evil.example/", "https://user:secret@example.com/",
             "https://bank.example\\@evil.example/",
             "https://example.com/" + String(repeating: "a", count: WebLink.limit),
+            // Reads as another address: letters turned around, what cannot be seen, a space that is not one.
+            "https://example.com/\u{202E}gnp.exe", "https://exam\u{200B}ple.com/", "https://example.com/a\u{A0}b",
+            "https://example.com/a\u{2003}b", "https://example.com/\u{E0001}",
         ]
         for text in others { #expect(WebLink(text) == nil, "\(text)") }
 
@@ -33,7 +36,7 @@ import Testing
         try await link.send(.open(url: "https://example.com/a?b=c#d"))
 
         // The answer comes when the page is already open.
-        #expect(try await link.receive() == .opened)
+        #expect(try await link.receive() == .opened(later: false))
         var pages = mac.pages.makeAsyncIterator()
         #expect(await pages.next()?.absoluteString == "https://example.com/a?b=c#d")
     }
@@ -47,7 +50,7 @@ import Testing
         }
         try await link.send(.open(url: "https://last.example/"))
 
-        #expect(try await link.receive() == .opened)
+        #expect(try await link.receive() == .opened(later: false))
         var pages = mac.pages.makeAsyncIterator()
         #expect(await pages.next()?.absoluteString == "https://last.example/")
     }
@@ -60,6 +63,34 @@ import Testing
         try await link.send(.clip(Clip(text: "after")))
 
         #expect(try await link.receive() == .copied)
+    }
+
+    @Test func aLockedMacKeepsThePageAndSaysSo() async throws {
+        let mac = try await Mac()
+        let link = try await FakePhone().pair(with: try await mac.offer())
+        defer { link.close() }
+        try await link.send(.open(url: "https://locked.example/a"))
+
+        #expect(try await link.receive() == .opened(later: true))
+    }
+
+    /// Any app of the phone can share an address with this one, so pages do not open in a row.
+    @Test func pagesDoNotOpenOneRightAfterAnother() async throws {
+        var timing = BridgeServer.Timing()
+        timing.pageEvery = .milliseconds(500)
+        let mac = try await Mac(timing: timing)
+        let link = try await FakePhone().pair(with: try await mac.offer())
+        defer { link.close() }
+        try await link.send(.open(url: "https://first.example/"))
+        try await link.send(.open(url: "https://second.example/"))
+        #expect(try await link.receive() == .opened(later: false))
+
+        try await Task.sleep(for: .milliseconds(600))
+        try await link.send(.open(url: "https://third.example/"))
+        #expect(try await link.receive() == .opened(later: false))
+        var pages = mac.pages.makeAsyncIterator()
+        #expect(await pages.next()?.host() == "first.example")
+        #expect(await pages.next()?.host() == "third.example")
     }
 
     @Test func aLinkFromTheMacReachesThePhone() async throws {

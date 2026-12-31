@@ -33,3 +33,9 @@ key.properties
 
 # Personal signing settings
 mac/Config/Local.xcconfig
+
+# Installers
+*.dmg
+*.pkg
+*.xcarchive
+*.dSYM

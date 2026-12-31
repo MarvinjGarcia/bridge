@@ -9,6 +9,9 @@ data class PairingCode(
     val secret: String,
     val endpoints: List<Endpoint>,
 ) {
+    /** It carries the secret, which must not end up in a log. */
+    override fun toString() = "PairingCode"
+
     sealed interface Result {
         data class Valid(val code: PairingCode) : Result
         data object NotACode : Result

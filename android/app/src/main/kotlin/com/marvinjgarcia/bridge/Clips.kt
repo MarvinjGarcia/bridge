@@ -68,7 +68,11 @@ class Clips(private val context: Context, private val controller: BridgeControll
     suspend fun receive(offer: Message.ClipOffer) {
         if (offer.bytes !in 1..PICTURE_LIMIT) return
         awaited = offer.id
-        val picture = onLink { it.pullPicture(offer, PICTURE_LIMIT) } ?: return
+        // Each one is whole in memory while it arrives, so they come one at a time, and only the
+        // last one that was offered.
+        val picture = oneAtATime.withLock {
+            if (awaited == offer.id) onLink { it.pullPicture(offer, PICTURE_LIMIT) } else null
+        } ?: return
         val type = typeOf(picture)
         if (type == null) {
             Log.w(BridgeController.TAG, "What the Mac sent is not an image")
@@ -172,11 +176,13 @@ class Clips(private val context: Context, private val controller: BridgeControll
             else -> convert(bytes)
         }
     } catch (e: IOException) {
-        Log.w(BridgeController.TAG, "Could not read the copied image", e)
+        // Only the kind of problem: its text may carry the address of a file of another app.
+        Log.w(BridgeController.TAG, "Could not read the copied image: ${e.javaClass.simpleName}")
         null
     } catch (e: RuntimeException) {
         // The app that copied it decides who can open it, and can fail in any way.
-        Log.w(BridgeController.TAG, "Could not read the copied image", e)
+        // Only the kind of problem: its text may carry the address of a file of another app.
+        Log.w(BridgeController.TAG, "Could not read the copied image: ${e.javaClass.simpleName}")
         null
     }
 
