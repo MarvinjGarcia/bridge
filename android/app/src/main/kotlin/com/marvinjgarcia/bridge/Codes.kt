@@ -95,6 +95,8 @@ class Codes(private val context: Context, private val controller: BridgeControll
         want(false)
         _state.update { it.copy(problem = null) }
         if (Build.VERSION.SDK_INT >= 35) companions?.myAssociations?.forEach { companions.disassociate(it.id) }
+        // The notifications for the Mac use the same service.
+        if (controller.relay.state.value.wanted) return
         if (Build.VERSION.SDK_INT >= 34 && _state.value.allowed) NotificationListenerService.requestUnbind(listener)
     }
 
@@ -207,13 +209,29 @@ class Codes(private val context: Context, private val controller: BridgeControll
     }
 }
 
-/** What Android calls for each notification. The music uses only its name: see [NotificationAccess]. */
+/**
+ * What Android calls for each notification. The codes and the notifications for the Mac read them,
+ * each one only if the user turned it on. The music uses only its name: see [NotificationAccess].
+ */
 class CodeListener : NotificationListenerService() {
     override fun onListenerConnected() {
-        if (!bridge.codes.state.value.wanted) requestUnbind()
+        val bridge = bridge
+        if (!bridge.codes.state.value.wanted && !bridge.relay.state.value.wanted) return requestUnbind()
+        bridge.relay.attach(this)
     }
 
-    override fun onNotificationPosted(posted: StatusBarNotification) {
-        if (posted.packageName != packageName) bridge.codes.look(posted.notification, posted.postTime)
+    override fun onListenerDisconnected() = bridge.relay.detach(this)
+
+    override fun onDestroy() {
+        bridge.relay.detach(this)
+        super.onDestroy()
     }
+
+    override fun onNotificationPosted(posted: StatusBarNotification, ranking: RankingMap?) {
+        if (posted.packageName == packageName) return
+        bridge.codes.look(posted.notification, posted.postTime)
+        bridge.relay.posted(posted, ranking)
+    }
+
+    override fun onNotificationRemoved(removed: StatusBarNotification) = bridge.relay.removed(removed)
 }

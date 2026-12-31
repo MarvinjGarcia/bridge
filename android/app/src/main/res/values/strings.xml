@@ -146,7 +146,7 @@
     <string name="music_untitled">Untitled</string>
     <string name="music_playing">Playing</string>
     <string name="music_paused">Paused</string>
-    <string name="music_private">Only the title and the artist travel. The cover does not.</string>
+    <string name="music_private">Only the title, the artist and the cover travel.</string>
     <string name="music_not_allowed">The app still needs permission to read notifications. Android shows what is playing only to apps that have it. For the music the app reads none.</string>
 
     <!-- Settings -->
@@ -158,7 +158,7 @@
     <string name="permission_notify">Notifications</string>
     <string name="permission_notify_text">To stop the sound from the lock screen and follow your transfers.</string>
     <string name="permission_read">Read notifications</string>
-    <string name="permission_read_text">Only for the codes and the music, if you turn them on.</string>
+    <string name="permission_read_text">Only for the codes, the music and the notifications for your Mac, if you turn them on.</string>
     <string name="settings_shortcuts">Shortcuts</string>
     <string name="tile_title">“Copy to Mac” button</string>
     <string name="tile_text">An optional shortcut in Quick Settings, to send what you already copied.</string>
@@ -169,7 +169,7 @@
     <string name="about_data">Your data</string>
     <string name="about_data_local">Everything travels straight from your phone to your Mac over your Wi-Fi network, encrypted.</string>
     <string name="about_data_account">No account, no servers, no ads and no tracking.</string>
-    <string name="about_data_codes">From your notifications only the code leaves, and only if you turn the codes on.</string>
+    <string name="about_data_codes">From your notifications only what you turn on leaves: the codes, and what the apps you choose say.</string>
     <string name="about_data_music">From your music, only the title and the artist.</string>
     <string name="about_made">Made with</string>
     <string name="about_license_apache">Apache License 2.0</string>
@@ -205,5 +205,28 @@
     <plurals name="files_on_their_way">
         <item quantity="one">%1$d on its way</item>
         <item quantity="other">%1$d on their way</item>
+    </plurals>
+
+    <!-- Notifications for the Mac -->
+    <string name="feature_notifications">Notifications</string>
+    <string name="way_relay">The notification goes, your reply comes back</string>
+    <string name="relay_lead">What the apps you choose say also shows on your Mac. Messages can be answered from there.</string>
+    <string name="relay_switch">Show them on your Mac</string>
+    <string name="relay_apps">Apps</string>
+    <string name="relay_choose">Choose apps</string>
+    <string name="relay_none_chosen">None yet. With no app chosen nothing is sent.</string>
+    <string name="relay_choose_short">Choose the apps</string>
+    <string name="relay_apps_lead">Turn on the apps whose notifications you want to see on your Mac.</string>
+    <string name="relay_apps_loading">Looking for your apps…</string>
+    <string name="relay_example_who">Ana</string>
+    <string name="relay_example_text">Are you coming at 8?</string>
+    <string name="relay_example_message">%1$s: %2$s</string>
+    <string name="relay_example_reply">Reply</string>
+    <string name="relay_private">Only what the apps you turn on say leaves the phone. It travels encrypted over your network, straight to your Mac, and is kept nowhere else.</string>
+    <string name="relay_silent">What you silenced on the phone, and everything while it is in Do Not Disturb, is not sent.</string>
+    <string name="relay_locked">With the Mac locked, macOS shows them or not, as you chose for its other notifications.</string>
+    <plurals name="relay_chosen">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
     </plurals>
 </resources>

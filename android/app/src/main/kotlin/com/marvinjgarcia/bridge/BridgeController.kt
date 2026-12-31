@@ -53,6 +53,7 @@ class BridgeController(private val context: Context) {
     val access = NotificationAccess(context)
     val codes by lazy { Codes(context, this) }
     val music by lazy { Music(context, this) }
+    val relay by lazy { Relay(context, this) }
 
     private val store = MacStore(context)
     private val finder = MacFinder(context)
@@ -171,6 +172,7 @@ class BridgeController(private val context: Context) {
         ringer.stop()
         codes.turnOff()
         music.turnOff()
+        relay.turnOff()
         store.clear()
         _state.update { BridgeState(problem = problem) }
     }

@@ -64,9 +64,9 @@ internal fun SettingsPage(state: UiState, macName: String, actions: Actions, bac
                 else Pill(stringResource(R.string.allow), actions.allowNotifications)
             }
             Line()
-            // It is the same permission for both, and Android gives it only when one of them is on.
-            val allowed = state.codes.allowed || state.music.allowed
-            val needed = state.codes.wanted || state.music.wanted
+            // It is the same permission for the three, and Android gives it only when one of them is on.
+            val allowed = state.codes.allowed || state.music.allowed || state.relay.allowed
+            val needed = state.codes.wanted || state.music.wanted || state.relay.wanted
             Item(
                 stringResource(R.string.permission_read),
                 icon = R.drawable.ic_shield,

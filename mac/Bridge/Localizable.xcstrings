@@ -242,12 +242,12 @@
         }
       }
     },
-    "From your notifications only the code leaves, and only if you turn the codes on." : {
+    "From your notifications only what you turn on leaves: the codes, and what the apps you choose say." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De tus notificaciones sale solo el código, y solo si activas los códigos."
+            "value" : "De tus notificaciones sale solo lo que activas: los códigos y lo que dicen las apps que elijas."
           }
         }
       }
@@ -312,12 +312,12 @@
         }
       }
     },
-    "macOS does not let the app read what you copy. Allow it in System Settings → Privacy & Security." : {
+    "Message" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS no deja que la app lea lo que copias. Permítelo en Ajustes del Sistema → Privacidad y seguridad."
+            "value" : "Mensaje"
           }
         }
       }
@@ -362,12 +362,12 @@
         }
       }
     },
-    "Notifications are off, so you will not see codes or received files. Turn them on in System Settings → Notifications → %@." : {
+    "Notifications are off, so you will not see codes, received files or what the apps of the phone say. Turn them on in System Settings → Notifications → %@." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notificaciones están apagadas, así que no verás los códigos ni los archivos recibidos. Actívalas en Ajustes del Sistema → Notificaciones → %@."
+            "value" : "Las notificaciones están apagadas, así que no verás los códigos, los archivos recibidos ni lo que dicen las apps del teléfono. Actívalas en Ajustes del Sistema → Notificaciones → %@."
           }
         }
       }
@@ -508,6 +508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recibido de %@"
+          }
+        }
+      }
+    },
+    "Reply" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder"
           }
         }
       }
@@ -662,12 +672,12 @@
         }
       }
     },
-    "The codes and the music are turned on in the app of the phone." : {
+    "The codes, the music and the notifications are turned on in the app of the phone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los códigos y la música se activan en la app del teléfono."
+            "value" : "Los códigos, la música y las notificaciones se activan en la app del teléfono."
           }
         }
       }
@@ -878,6 +888,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu teléfono y tu Mac, conectados."
+          }
+        }
+      }
+    },
+    "Your reply to %@ was not sent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envió tu respuesta a %@"
+          }
+        }
+      }
+    },
+    "Your reply was not sent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envió tu respuesta"
+          }
+        }
+      }
+    },
+    "macOS does not let the app read what you copy. Allow it in System Settings → Privacy & Security." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no deja que la app lea lo que copias. Permítelo en Ajustes del Sistema → Privacidad y seguridad."
           }
         }
       }

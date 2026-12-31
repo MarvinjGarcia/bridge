@@ -48,14 +48,19 @@ final class BridgeModel {
                 },
                 showCode: { [weak model] in await model?.notifier?.show(code: $0) },
                 announce: { [weak model] in await model?.announcer.announce($0) },
-                open: { url in await MainActor.run { NSWorkspace.shared.open(url) } }
+                open: { url in await MainActor.run { NSWorkspace.shared.open(url) } },
+                notify: { [weak model] in await model?.notifier?.show($0) },
+                withdraw: { [weak model] in await model?.notifier?.withdraw($0) }
             )
         )
         model.server = server
         Task { [weak model] in
             for await snapshot in server.snapshots { model?.show(snapshot) }
         }
-        model.notifier = Notifier { [weak model] in model?.clipboard?.write($0) }
+        model.notifier = Notifier(
+            copy: { [weak model] in model?.clipboard?.write($0) },
+            reply: { [weak server] id, text in await server?.reply(to: id, with: text) ?? false }
+        )
         model.checkNotifications()
         model.menuBarDrop = MenuBarDrop(
             canDrop: { [weak model] in model?.snapshot.connection == .connected },

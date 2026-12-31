@@ -75,7 +75,7 @@ struct MenuView: View {
                 if model.notificationsDenied {
                     Notice(
                         symbol: "bell.slash.fill",
-                        text: Text("Notifications are off, so you will not see codes or received files. Turn them on in System Settings → Notifications → \(AppName.current).")
+                        text: Text("Notifications are off, so you will not see codes, received files or what the apps of the phone say. Turn them on in System Settings → Notifications → \(AppName.current).")
                     )
                 }
             }

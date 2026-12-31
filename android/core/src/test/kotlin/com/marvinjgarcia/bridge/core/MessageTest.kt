@@ -21,6 +21,9 @@ class MessageTest {
             Message.Music(playing = false), Message.Play, Message.Pause, Message.Next, Message.Previous,
             Message.Knock(40_123, "AQID"), Message.Art("a1", "/9j/"), Message.Music("a", playing = true, art = "a1"),
             Message.ClipOffer("i", 5), Message.ClipPush("i", 5),
+            Message.Notification("a1", "Chat", "Ana", "Hola\nñ", reply = true, icon = "i1"), Message.Notification("a1", "Chat"),
+            Message.NotificationGone("a1"), Message.Notifications(listOf("a1", "a2")), Message.Notifications(emptyList()),
+            Message.Icon("i1", "iVBORw0KGgo="), Message.Reply("a1", "Voy"), Message.Replied("a1"),
         )
         messages.forEach { assertEquals(it, Message.fromJson(it.toJson())) }
         assertEquals("""{"type":"ring"}""", Message.Ring.toJson())
@@ -40,6 +43,18 @@ class MessageTest {
         assertEquals("""{"type":"clip_offer","id":"i","bytes":5}""", Message.ClipOffer("i", 5).toJson())
         assertEquals("""{"type":"clip_push","id":"i","bytes":5}""", Message.ClipPush("i", 5).toJson())
         assertEquals("""{"type":"music","playing":true,"art":"a1"}""", Message.Music(playing = true, art = "a1").toJson())
+        assertEquals(
+            """{"type":"notification","id":"a1","app":"Chat","title":"Ana","text":"Hola","reply":true,"icon":"i1"}""",
+            Message.Notification("a1", "Chat", "Ana", "Hola", reply = true, icon = "i1").toJson(),
+        )
+        assertEquals("""{"type":"notification","id":"a1","app":"Chat","text":"a"}""", Message.Notification("a1", "Chat", text = "a").toJson())
+        assertEquals("""{"type":"notification_gone","id":"a1"}""", Message.NotificationGone("a1").toJson())
+        assertEquals("""{"type":"notifications","ids":[]}""", Message.Notifications(emptyList()).toJson())
+        assertEquals("""{"type":"icon","id":"i1","png":"iVBORw0KGgo="}""", Message.Icon("i1", "iVBORw0KGgo=").toJson())
+        assertEquals("""{"type":"reply","id":"a1","text":"Voy"}""", Message.Reply("a1", "Voy").toJson())
+        assertEquals("""{"type":"replied","id":"a1"}""", Message.Replied("a1").toJson())
+        assertEquals("Notification", Message.Notification("a1", "Chat", "Ana", "Hola").toString())
+        assertEquals("Reply", Message.Reply("a1", "Voy").toString())
         // What plays is of the user, like what they copy.
         assertEquals("Music", Message.Music("a", "b", true).toString())
     }

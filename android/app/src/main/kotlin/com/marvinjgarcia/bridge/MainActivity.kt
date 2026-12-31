@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
             val codes by controller.codes.state.collectAsStateWithLifecycle()
             val music by controller.music.state.collectAsStateWithLifecycle()
             val playing by controller.music.shown.collectAsStateWithLifecycle()
+            val relay by controller.relay.state.collectAsStateWithLifecycle()
 
             var canNotify by remember { mutableStateOf(Notifications.canNotify(this)) }
             var tile by remember { mutableStateOf(tileState()) }
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 canNotify = Notifications.canNotify(this@MainActivity)
                 controller.codes.refresh()
                 controller.music.refresh()
+                controller.relay.refresh()
                 onPauseOrDispose {}
             }
             val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -93,6 +95,10 @@ class MainActivity : ComponentActivity() {
                         else controller.codes.turnOff()
                     },
                     setMusic = { on -> if (on) controller.music.turnOn() else controller.music.turnOff() },
+                    setRelay = { on -> if (on) controller.relay.turnOn() else controller.relay.turnOff() },
+                    chooseApp = controller.relay::choose,
+                    installedApps = controller.relay::installed,
+                    appPicture = controller.relay::picture,
                     allowAccess = controller.access::ask,
                     allowNotifications = {
                         startActivity(
@@ -117,6 +123,7 @@ class MainActivity : ComponentActivity() {
                         codes = codes,
                         music = music,
                         playing = playing,
+                        relay = relay,
                         canNotify = canNotify,
                         tile = tile,
                         versionName = version.versionName.orEmpty(),

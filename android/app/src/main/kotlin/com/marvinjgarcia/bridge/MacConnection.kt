@@ -124,6 +124,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             }
             val reports = launch {
                 door?.let { link.send(Message.Knock(it.port, it.newToken())) }
+                controller.relay.sessionStarted()
                 merge(
                     context.batteryChanges(),
                     controller.ringer.ringing.map(Message::RingState),
@@ -156,6 +157,7 @@ class MacConnection(private val context: Context, private val controller: Bridge
             Message.Opened -> controller.links.openedByMac()
             is Message.Announcing -> controller.codes.announcedByMac(message)
             Message.Play, Message.Pause, Message.Next, Message.Previous -> controller.music.press(message)
+            is Message.Reply -> controller.relay.reply(message)
             is Message.Cancel -> controller.files.endedByMac(message.id, message.reason)
             Message.Unpair -> {
                 controller.forgottenByMac()

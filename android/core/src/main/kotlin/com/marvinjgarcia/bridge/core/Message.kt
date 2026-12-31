@@ -190,6 +190,54 @@ sealed interface Message {
     @SerialName("previous")
     data object Previous : Message
 
+    /**
+     * What an app the user chose says in a notification. The same `id` again replaces what the Mac
+     * shows. `reply` says whether it can be answered with a text, and `icon` names the icon of the
+     * app, which travels apart in an [Icon], and only once.
+     */
+    @Serializable
+    @SerialName("notification")
+    data class Notification(
+        val id: String,
+        val app: String,
+        val title: String? = null,
+        val text: String? = null,
+        val reply: Boolean = false,
+        val icon: String? = null,
+    ) : Message {
+        /** What the user is told must not end up in a log. */
+        override fun toString() = "Notification"
+    }
+
+    /** That notification is no longer on the phone. */
+    @Serializable
+    @SerialName("notification_gone")
+    data class NotificationGone(val id: String) : Message
+
+    /** The ones that are still on the phone. Any other the Mac shows is old. */
+    @Serializable
+    @SerialName("notifications")
+    data class Notifications(val ids: List<String>) : Message
+
+    /** The icon that a [Notification] names: a small PNG in base64. */
+    @Serializable
+    @SerialName("icon")
+    data class Icon(val id: String, val png: String) : Message {
+        override fun toString() = "Icon"
+    }
+
+    /** What the user answers from the Mac to a notification. */
+    @Serializable
+    @SerialName("reply")
+    data class Reply(val id: String, val text: String) : Message {
+        override fun toString() = "Reply"
+    }
+
+    /** The answer is already with the app. */
+    @Serializable
+    @SerialName("replied")
+    data class Replied(val id: String) : Message
+
     @Serializable
     @SerialName("error")
     data class Error(val code: String) : Message

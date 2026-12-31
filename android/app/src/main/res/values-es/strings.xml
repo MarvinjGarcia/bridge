@@ -137,7 +137,7 @@
     <string name="music_untitled">Sin título</string>
     <string name="music_playing">Sonando</string>
     <string name="music_paused">En pausa</string>
-    <string name="music_private">Solo viajan el título y el artista. La carátula no.</string>
+    <string name="music_private">Solo viajan el título, el artista y la carátula.</string>
     <string name="music_not_allowed">Falta el permiso para leer notificaciones. Android solo deja ver qué suena a las apps que lo tienen. Para la música la app no lee ninguna.</string>
 
     <string name="settings_mac">Tu Mac</string>
@@ -148,7 +148,7 @@
     <string name="permission_notify">Notificaciones</string>
     <string name="permission_notify_text">Para detener el sonido desde la pantalla de bloqueo y seguir tus envíos.</string>
     <string name="permission_read">Leer notificaciones</string>
-    <string name="permission_read_text">Solo para los códigos y la música, si los activas.</string>
+    <string name="permission_read_text">Solo para los códigos, la música y las notificaciones para tu Mac, si los activas.</string>
     <string name="settings_shortcuts">Atajos</string>
     <string name="tile_title">Botón «Copiar a la Mac»</string>
     <string name="tile_text">Un atajo opcional en los ajustes rápidos, para enviar lo que ya copiaste.</string>
@@ -158,7 +158,7 @@
     <string name="about_data">Tus datos</string>
     <string name="about_data_local">Todo viaja directo de tu teléfono a tu Mac por tu red wifi, cifrado.</string>
     <string name="about_data_account">Sin cuenta, sin servidores, sin anuncios y sin rastreo.</string>
-    <string name="about_data_codes">De tus notificaciones sale solo el código, y solo si activas los códigos.</string>
+    <string name="about_data_codes">De tus notificaciones sale solo lo que activas: los códigos y lo que dicen las apps que elijas.</string>
     <string name="about_data_music">De tu música, solo el título y el artista.</string>
     <string name="about_made">Hecho con</string>
     <string name="about_license_apache">Licencia Apache 2.0</string>
@@ -192,5 +192,29 @@
         <item quantity="one">%1$d en camino</item>
         <item quantity="many">%1$d en camino</item>
         <item quantity="other">%1$d en camino</item>
+    </plurals>
+
+    <!-- Notifications for the Mac -->
+    <string name="feature_notifications">Notificaciones</string>
+    <string name="way_relay">La notificación va, tu respuesta vuelve</string>
+    <string name="relay_lead">Lo que dicen las apps que elijas aparece también en tu Mac. Los mensajes se pueden responder desde ahí.</string>
+    <string name="relay_switch">Mostrarlas en tu Mac</string>
+    <string name="relay_apps">Apps</string>
+    <string name="relay_choose">Elegir apps</string>
+    <string name="relay_none_chosen">Ninguna todavía. Sin apps elegidas no se envía nada.</string>
+    <string name="relay_choose_short">Elige las apps</string>
+    <string name="relay_apps_lead">Activa las apps cuyas notificaciones quieres ver en tu Mac.</string>
+    <string name="relay_apps_loading">Buscando tus apps…</string>
+    <string name="relay_example_who">Ana</string>
+    <string name="relay_example_text">¿Llegas a las 8?</string>
+    <string name="relay_example_message">%1$s: %2$s</string>
+    <string name="relay_example_reply">Responder</string>
+    <string name="relay_private">Del teléfono sale solo lo que dicen las apps que activas. Viaja cifrado por tu red, directo a tu Mac, y no se guarda en ningún otro lugar.</string>
+    <string name="relay_silent">Lo que silenciaste en el teléfono, y todo mientras está en No molestar, no se envía.</string>
+    <string name="relay_locked">Con la Mac bloqueada, macOS las muestra o no, según lo que elegiste para sus demás notificaciones.</string>
+    <plurals name="relay_chosen">
+        <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d apps</item>
+        <item quantity="other">%1$d apps</item>
     </plurals>
 </resources>

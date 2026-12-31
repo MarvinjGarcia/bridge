@@ -136,7 +136,7 @@ private struct PhonePane: View {
                     }
                 }
                 .card(padding: 14)
-                Text("The codes and the music are turned on in the app of the phone.")
+                Text("The codes, the music and the notifications are turned on in the app of the phone.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -212,7 +212,7 @@ private struct AboutPane: View {
                 Line()
                 Fact(symbol: "icloud.slash", text: "No account, no servers, no ads and no tracking.")
                 Line()
-                Fact(symbol: "number", text: "From your notifications only the code leaves, and only if you turn the codes on.")
+                Fact(symbol: "number", text: "From your notifications only what you turn on leaves: the codes, and what the apps you choose say.")
                 Line()
                 Fact(symbol: "music.note", text: "From your music, only the title and the artist.")
                 Line()

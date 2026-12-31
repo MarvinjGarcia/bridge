@@ -79,7 +79,7 @@ The most common thing to copy from the phone is a code that arrives by SMS or Wh
 - **The Mac shows it and does not copy it.** A notification has the code and a button to copy it, so what the user had copied is not lost. It goes away after three minutes, and it is not shown while the screen is locked. A copied code is marked as secret. macOS drops the notifications of an app that has them off without telling anyone, so the menu says it.
 - **A code that cannot be delivered in 15 seconds is dropped**, because they expire.
 
-Reading notifications is a broad permission: Android warns that the app can see all of them. The music needs the same one.
+Reading notifications is a broad permission: Android warns that the app can see all of them. The music and the notifications for the Mac need the same one.
 
 ## The Mac calls the phone when it comes back
 
@@ -101,6 +101,25 @@ The phone tells the Mac what is playing, and the menu of the Mac shows it with k
 - **What plays is not written anywhere.** Titles stay out of the logs, like what the user copies, and the Mac forgets them when the phone leaves.
 - **The cover is small and travels once.** The phone shrinks it to what the menu shows and sends it apart from the title, only when it changes. What arrives has to be a JPEG, and the Mac forgets it with the rest.
 - **Apps repeat themselves.** Some report where the song is every second, and most change the title, the artist and the state one after the other. The phone waits a moment and sends only what is different.
+
+## What the apps of the phone say shows on the Mac
+
+The Mac shows the notifications of the phone as its own, and a message can be answered from there. It is off until the user turns it on, and then it sends nothing until the user chooses the apps.
+
+- **App by app, and none to begin with.** A phone has dozens of apps that notify and only a few are worth an interruption on another screen. A switch for everything would send to the Mac what nobody asked for, so the user picks the apps from a list, in the phone.
+- **What the phone keeps silent stays silent.** A conversation or a kind of notification that the user silenced on the phone, and everything while it is in Do Not Disturb, is not sent. The Mac has no list of its own: whoever wants it quiet there uses the Focus and the notification settings of macOS, where the app is one more.
+- **Not everything is news.** The phone leaves out what stays while something goes on, such as a download, a route or a call that is being talked on, what plays, what the app marked as only for the phone, and the notification that only gathers others. A call that comes in is sent.
+- **From a conversation, the last thing someone else said.** After the user answers, apps post the conversation again with the answer at the end, and that is no news. In a group the title is the group and the text begins with who writes.
+- **Apps repeat themselves.** They post the same notification again when anything around it changes. The phone remembers what it sent and sends only what says something different.
+- **A short absence loses nothing.** When a session begins the phone sends what appeared in the last two minutes and the Mac did not get, for the seconds without Wi-Fi. Older ones are left on the phone: a Mac that wakes up does not need the whole morning at once.
+- **The Mac shows what is still on the phone.** What is read or dismissed there leaves the Mac. What the Mac showed stays while the phone is away, and when it comes back it says what is left. Dismissing on the Mac does not dismiss on the phone: a click there only puts it away.
+- **An answer needs a yes.** The Mac sends what the user wrote and waits for the phone to say that the app took it. If it does not, a notification says so and keeps the text, so that nothing is believed sent that was not.
+- **The icon is the one of the app,** small, and it travels once in each session.
+- **With the Mac locked, macOS decides,** as the user chose for every other notification. The code of the phone is different, see above: it is never shown on a locked screen.
+- **Nothing is kept.** What a notification says is written in no log, on either side, and the Mac forgets the ones it shows when the phone is unpaired.
+- **Android hides some from the app.** Since Android 15 a notification with a one-time code arrives without its text unless the phone is linked for the codes, and then the Mac shows it hidden too.
+
+It uses the same permission to read notifications as the codes and the music, and here the app does read them: the ones of the chosen apps, and only while it is on.
 
 ## Dropping files on the menu bar icon
 

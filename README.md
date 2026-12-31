@@ -15,6 +15,7 @@ Bridge connects an Android phone to a Mac over the local network, with no accoun
 - [x] Open on one device a web page that is on the other
 - [x] See on the Mac the one-time codes that arrive at the phone
 - [x] See and control the music playing on the phone
+- [x] See on the Mac the notifications of the apps you choose, and answer messages from there
 
 ## Try it
 
@@ -64,6 +65,12 @@ Turn on "Music on your Mac" in the app of the phone. While something plays there
 
 Android shows what other apps play only to apps that can read notifications, so the phone asks for that permission. For the music the app reads none.
 
+## Notifications
+
+Open "Notifications" in the app of the phone, turn them on and choose the apps. What they say shows on the Mac as one more notification, with the icon of the app, and leaves when you read it or dismiss it on the phone. A message can be answered from the Mac with its "Reply" button.
+
+Nothing is sent until you choose an app. What you silenced on the phone, and everything while it is in Do Not Disturb, stays on the phone. To keep the Mac quiet, use its Focus and its notification settings, where Bridge is one more app.
+
 ## Tests
 
 ```bash
@@ -90,6 +97,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 - When the Mac wakes up it calls the phone, which connects again in a moment. On a network that does not let that call through, a phone with the screen off can take up to five minutes. Turning the screen on makes it connect at once.
 - Folders go from the Mac to the phone, not the other way: Android cannot share a folder.
 - Codes are found in messages in Spanish and English, and only if the notification shows the text of the message.
+- A notification dismissed on the Mac stays on the phone, and one that arrived while the Mac was away for more than two minutes is not shown later.
 - In "Total silence" mode Android also mutes alarms, so the phone does not ring.
 
 ## Structure
@@ -109,6 +117,7 @@ The debug build of the Mac app draws all its screens with made-up data, in light
 5. The look of the brand, on Android and on the Mac (done)
 6. Links that open on the other device (done)
 7. Fewer limits: folders, images in the clipboard, the cover of the music and a faster way back (done)
+8. Notifications of the phone on the Mac, with replies (done)
 
 ## License
 

@@ -13,19 +13,27 @@ public struct Desk: Sendable {
     var announce: @Sendable (UUID?) async -> String?
     /// Opens a web page in the browser. Returns whether it could.
     var open: @Sendable (URL) async -> Bool
+    /// Shows a notification of the phone, or replaces the one with the same name.
+    var notify: @Sendable (PhoneNotification) async -> Void
+    /// Takes away the notifications of the phone that are no longer there.
+    var withdraw: @Sendable (Withdrawal) async -> Void
 
     public init(
         copy: @escaping @Sendable (Clip) async -> Void,
         copyImage: @escaping @Sendable (Data) async -> Bool,
         showCode: @escaping @Sendable (String) async -> Void,
         announce: @escaping @Sendable (UUID?) async -> String?,
-        open: @escaping @Sendable (URL) async -> Bool
+        open: @escaping @Sendable (URL) async -> Bool,
+        notify: @escaping @Sendable (PhoneNotification) async -> Void,
+        withdraw: @escaping @Sendable (Withdrawal) async -> Void
     ) {
         self.copy = copy
         self.copyImage = copyImage
         self.showCode = showCode
         self.announce = announce
         self.open = open
+        self.notify = notify
+        self.withdraw = withdraw
     }
 
     /// The code goes to a notification, so anything that does not look like one stays out.

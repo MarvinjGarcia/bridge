@@ -1,5 +1,6 @@
 package com.marvinjgarcia.bridge.ui
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import com.marvinjgarcia.bridge.BridgeState
 import com.marvinjgarcia.bridge.CodesState
 import com.marvinjgarcia.bridge.MusicState
+import com.marvinjgarcia.bridge.PhoneApp
+import com.marvinjgarcia.bridge.RelayState
 import com.marvinjgarcia.bridge.Traffic
 import com.marvinjgarcia.bridge.Transfer
 import com.marvinjgarcia.bridge.core.Message
@@ -65,6 +68,8 @@ data class UiState(
     val transfers: List<Transfer> = emptyList(),
     val codes: CodesState = CodesState(),
     val music: MusicState = MusicState(),
+    /** The notifications for the Mac. */
+    val relay: RelayState = RelayState(),
     /** What the Mac sees playing now. Null when it sees nothing. */
     val playing: Message.Music? = null,
     val canNotify: Boolean = true,
@@ -85,6 +90,12 @@ class Actions(
     val addTile: () -> Unit,
     val setCodes: (Boolean) -> Unit,
     val setMusic: (Boolean) -> Unit,
+    val setRelay: (Boolean) -> Unit,
+    /** Whether the notifications of that app go to the Mac. */
+    val chooseApp: (String, Boolean) -> Unit,
+    /** The apps to choose from and the icon of one. Both take a while, so not in the main thread. */
+    val installedApps: () -> List<PhoneApp>,
+    val appPicture: (String) -> Bitmap?,
     /** Opens the question of Android about reading notifications. */
     val allowAccess: () -> Unit,
     val allowNotifications: () -> Unit,
@@ -96,7 +107,9 @@ class Actions(
 )
 
 /** The screens. The depth says which ones are further in, to know which way to move. */
-internal enum class Place(val depth: Int) { HOME(0), FILES(1), CLIPBOARD(1), CODES(1), MUSIC(1), SETTINGS(1), ABOUT(2) }
+internal enum class Place(val depth: Int) {
+    HOME(0), FILES(1), CLIPBOARD(1), CODES(1), MUSIC(1), NOTIFICATIONS(1), SETTINGS(1), ABOUT(2), APPS(2)
+}
 
 private val PlacesSaver = listSaver<SnapshotStateList<Place>, String>(
     save = { places -> places.map { it.name } },
@@ -228,6 +241,8 @@ private fun Places(
                     Place.CLIPBOARD -> ClipboardPage(state, actions, ::back)
                     Place.CODES -> CodesPage(state, actions, ::back)
                     Place.MUSIC -> MusicPage(state, actions, ::back)
+                    Place.NOTIFICATIONS -> NotificationsPage(state, actions, ::back) { go(Place.APPS) }
+                    Place.APPS -> AppsPage(state, actions, ::back)
                     Place.SETTINGS -> SettingsPage(state, macName, actions, ::back) { go(Place.ABOUT) }
                     Place.ABOUT -> AboutPage(state, ::back)
                 }

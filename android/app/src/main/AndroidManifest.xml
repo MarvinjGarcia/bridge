@@ -18,6 +18,14 @@
     <!-- To link the phone with the Mac. Android asks for it before showing one-time codes to an app. -->
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
 
+    <!-- To list the apps the user can open, and choose whose notifications go to the Mac. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".BridgeApp"
         android:allowBackup="false"

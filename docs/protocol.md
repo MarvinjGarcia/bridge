@@ -66,11 +66,17 @@ The first message from the phone is `pair` or `hello`, or `push`, `pull` or `cli
 | `music` | phone → Mac | `title`, `artist`, `playing`, `next`, `previous`, `art`, all optional |
 | `art` | phone → Mac | `id`, `jpeg` |
 | `play`, `pause`, `next`, `previous` | Mac → phone | |
+| `notification` | phone → Mac | `id`, `app`, `title`, `text`, `reply`, `icon`, the last four optional |
+| `icon` | phone → Mac | `id`, `png` |
+| `notification_gone` | phone → Mac | `id` |
+| `notifications` | phone → Mac | `ids` |
+| `reply` | Mac → phone | `id`, `text` |
+| `replied` | phone → Mac | `id` |
 | `offer` | Mac → phone | `id`, `count`, `bytes` |
 | `cancel` | both | `id`, `reason` (optional): `no_space`, `cannot_read`, `cannot_save` |
 | `error` | Mac → phone | `code`: `not_paired`, `bad_secret`, `bad_version`, `no_space`, `gone`, `refused` |
 
-The phone sends `knock`, `battery`, `ring_state` and `music` right after `hello`, and the last three again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
+The phone sends `knock`, `notifications`, `battery`, `ring_state` and `music` right after `hello`, and the last three again when they change. Messages with an unknown `type` are ignored, so that newer versions can add some.
 
 The Mac sends `ping` every 90 seconds and closes the connection if nothing arrives in the next 20. It also sends one when its menu opens, and then waits only 5 seconds, because a phone that loses the Wi-Fi cannot say goodbye. The phone closes it after 240 seconds of silence. A new session from the same phone replaces the previous one.
 
@@ -117,6 +123,16 @@ Android lets an app read those notifications only if the phone is linked with a 
 `art` names the cover of what is playing. The cover travels apart, once: before the first `music` that names it, the phone sends `art` with that `id` and the picture in `jpeg`, a JPEG in base64 of 262,144 bytes at most, which the phone makes 192 pixels wide. The `id` is 64 bytes long at most and changes when the picture does, so the same song paused and played again does not send it twice. The Mac keeps the last cover of the session, and shows it only with the `music` that names it. An `art` that is not a JPEG is ignored.
 
 The Mac shows 200 characters of each text at most. With `play`, `pause`, `next` and `previous` it presses a key of that player. They have no answer: if something changes, the phone sends `music` again.
+
+## Notifications
+
+`notification` carries what an app of the phone says in a notification, only for the apps the user chose there. `id` names it: 1 to 64 letters, digits, `-` or `_`, the same each time that notification changes, so the Mac replaces what it showed. `app` is the name of the app, `title` who writes or what it is about, and `text` what it says. One with neither `title` nor `text` is ignored. The Mac shows 64 characters of `app`, 200 of `title` and 2,000 of `text` at most. `reply` is true when the app takes a written answer.
+
+`icon` names the icon of the app. It travels apart, once in each session: before the first `notification` that names it, the phone sends `icon` with that `id` and the picture in `png`, a PNG in base64 of 65,536 bytes at most, which the phone makes 96 pixels wide. The Mac keeps 48 of them in a session, and an `icon` that is not a PNG is ignored.
+
+`notification_gone` says that a notification left the phone, whoever took it away, and the Mac takes it away too. `notifications` lists in `ids` the ones that are still on the phone, 500 at most: the Mac takes away any other it shows. The phone sends it when the session begins, because the Mac keeps what it showed while the phone was away, when Android lets the app see the notifications again, and whenever the user turns them off or leaves an app out. With them off the list is empty.
+
+`reply` carries in `text` what the user answered on the Mac to the notification `id`, 4,000 characters at most. The phone gives it to the app and answers `replied` with the same `id`. It answers nothing if the notification is no longer there or the app does not take it, and after 8 seconds the Mac tells the user that the answer was not sent.
 
 ## Files
 

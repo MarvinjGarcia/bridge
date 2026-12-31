@@ -17,6 +17,8 @@ public actor BridgeServer {
         public var offerLifetime = Duration.seconds(120)
         /// How long the phone has to come for the files. It may be asleep.
         public var offerAnswer = Duration.seconds(20)
+        /// How long the phone has to say that it gave an answer to its app.
+        public var replyAnswer = Duration.seconds(8)
         /// How long a transfer can go without moving.
         public var stalled = Duration.seconds(30)
         /// How long to wait before each knock on the door of the phone. A Mac that has just woken up
@@ -67,6 +69,10 @@ public actor BridgeServer {
     private var knocking: Task<Void, Never>?
     /// The last cover the phone sent in this session.
     private var cover: Cover?
+    /// The icons of the apps that notified in this session.
+    private var icons = AppIcons()
+    /// The answers the phone has not said it gave to their apps.
+    private var unanswered: Set<String> = []
     private var paths: NWPathMonitor?
     var session: Session?
     /// The files of the offers that the phone has not come for yet.
@@ -211,6 +217,24 @@ public actor BridgeServer {
     /// Presses a key of the player of the phone, if it is connected.
     public func press(_ key: MusicKey) async {
         try? await session?.link.send(.press(key))
+    }
+
+    /// Answers a notification of the phone with a text. Returns whether the phone said that it gave
+    /// it to the app. Without that, whoever wrote it has to know that it may not have left.
+    public func reply(to id: String, with text: String) async -> Bool {
+        guard let session, PhoneNotification.isName(id), let text = PhoneNotification.reply(text) else { return false }
+        unanswered.insert(id)
+        defer { unanswered.remove(id) }
+        do {
+            try await session.link.send(.reply(id: id, text: text))
+            let limit = ContinuousClock.now + timing.replyAnswer
+            while unanswered.contains(id), ContinuousClock.now < limit {
+                try await Task.sleep(for: .milliseconds(40))
+            }
+        } catch {
+            return false
+        }
+        return !unanswered.contains(id)
     }
 
     /// Forgets the phone. If it is not connected now, it will find out the next time it tries.
@@ -426,6 +450,18 @@ public actor BridgeServer {
             self.cover = cover
             // It comes before the music that names it, but if not, it is still in time.
             if snapshot.music?.art == id { snapshot.music?.cover = jpeg }
+        case .notification(let notification):
+            guard var notification = notification.tidied else { break }
+            notification.icon = notification.iconName.flatMap { icons[$0] }
+            await desk.notify(notification)
+        case .icon(let id, let png):
+            if let icon = AppIcon(id: id, png: png) { icons.keep(icon) }
+        case .notificationGone(let id) where PhoneNotification.isName(id):
+            await desk.withdraw(.these([id]))
+        case .notifications(let ids) where ids.count <= Withdrawal.limit:
+            await desk.withdraw(.allBut(ids.filter(PhoneNotification.isName)))
+        case .replied(let id):
+            unanswered.remove(id)
         case .knock(let port, let token):
             if let door = Door(host: link.peerHost, port: port, token: token) { remember(door) }
         case .announce(let id):
@@ -490,6 +526,8 @@ public actor BridgeServer {
         phone = nil
         session = nil
         show(.notPaired)
+        // What a phone that is no longer of this Mac said has no reason to stay on the screen.
+        Task { [desk] in await desk.withdraw(.allBut([])) }
     }
 
     /// Changes the connection and drops what the previous one said, in a single step.
@@ -501,6 +539,7 @@ public actor BridgeServer {
         next.ring = .idle
         next.music = nil
         cover = nil
+        icons = AppIcons()
         snapshot = next
     }
 

@@ -37,12 +37,13 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
-/** The four things the app does. Each has a drawing that tells it without words. */
+/** The things the app does. Each has a drawing that tells it without words. */
 internal enum class Feature(val turnMs: Int) {
     FILES(6200),
     CLIPBOARD(7400),
     CODES(5800),
     MUSIC(6600),
+    NOTIFICATIONS(7600),
 }
 
 /*
@@ -105,6 +106,7 @@ internal fun Scene(feature: Feature, modifier: Modifier = Modifier) {
                 Feature.CLIPBOARD -> clipboard(pens, time)
                 Feature.CODES -> codes(pens, time)
                 Feature.MUSIC -> music(pens, time)
+                Feature.NOTIFICATIONS -> notifications(pens, time)
             }
         }
     }
@@ -146,6 +148,7 @@ internal fun Emblem(feature: Feature, modifier: Modifier = Modifier) {
                 Feature.CLIPBOARD -> clipboardEmblem(pens)
                 Feature.CODES -> codesEmblem(pens)
                 Feature.MUSIC -> musicEmblem(pens)
+                Feature.NOTIFICATIONS -> notificationsEmblem(pens)
             }
         }
     }
@@ -210,6 +213,17 @@ private fun DrawScope.musicEmblem(pens: Pens) {
         val x = 19.4f + i * 4.4f
         drawLine(pens.accent, Offset(x, 26.5f), Offset(x, 26.5f - tall[i]), 2.5f, StrokeCap.Round)
     }
+}
+
+/** A notification as it lands on a screen, with the dot of what is new. */
+private fun DrawScope.notificationsEmblem(pens: Pens) {
+    box(pens, 10f, 9f, 56f, 33f, 7f, pens.paper, filled = true)
+    box(pens, 10f, 9f, 56f, 33f, 7f, pens.ink)
+    box(pens, 16f, 15f, 28f, 27f, 3.6f, pens.accent, filled = true)
+    bar(33.5f, 50f, 17.5f, pens.soft, pens.thin)
+    bar(33.5f, 44f, 24.5f, pens.soft, pens.thin)
+    drawCircle(pens.paper, 6.2f, Offset(55f, 10f))
+    drawCircle(pens.accent, 4f, Offset(55f, 10f))
 }
 
 private class Pens(val ink: Color, val soft: Color, val accent: Color, val paper: Color, val line: Float) {
@@ -465,6 +479,61 @@ private fun DrawScope.codes(pens: Pens, time: Float) {
             pill(pens, center, 26f, 12f, pens.accent, it.alpha)
             dots(center, pens.paper, it.alpha)
         }
+    }
+}
+
+/** A notification arrives at the phone and shows on the Mac. What is answered there goes back. */
+private fun DrawScope.notifications(pens: Pens, time: Float) {
+    onPhone {
+        val note = shown(time, 0.08f)
+        if (note > 0f) scale(grown(time, 0.08f, 0.18f), Offset(278f, 42f)) {
+            box(pens, 260f, 28f, 296f, 56f, 7f, pens.ink, note)
+            box(pens, 264.5f, 37.5f, 273.5f, 46.5f, 2.8f, pens.accent, note, filled = true)
+            bar(279f, 290f, 37.5f, pens.soft, pens.thick, note)
+            bar(279f, 286f, 46.5f, pens.soft, pens.thick, note)
+        }
+        // The answer, on the side of whoever writes it.
+        val answer = shown(time, 0.88f)
+        if (answer > 0f) scale(grown(time, 0.88f, 0.96f), Offset(284f, 72f)) {
+            pill(pens, Offset(284f, 72f), 24f, 13f, pens.accent, answer)
+            bar(278f, 290f, 72f, pens.paper, pens.thin, answer)
+        }
+    }
+
+    val card = shown(time, 0.44f)
+    if (card > 0f) {
+        // It comes down from the edge of the screen, as they do on a Mac.
+        translate(top = if (time < 0.44f) 0f else -10f * (1f - ease(part(time, 0.44f, 0.53f)))) {
+            box(pens, 58f, 36f, 114f, 60f, 7f, pens.paper, card, filled = true)
+            box(pens, 58f, 36f, 114f, 60f, 7f, pens.ink, card)
+            box(pens, 63.5f, 42.5f, 74.5f, 53.5f, 3.2f, pens.accent, card, filled = true)
+            bar(81f, 106f, 44f, pens.soft, pens.thick, card)
+            bar(81f, 97f, 53f, pens.soft, pens.thick, card)
+        }
+        // Where the answer is written, and the mark of having sent it.
+        val field = if (time < 0.44f) card else part(time, 0.53f, 0.58f)
+        pill(pens, Offset(86f, 75f), 56f, 15f, pens.soft, field, filled = false)
+        if (time >= 0.58f && time < 0.76f) {
+            bar(66f, 66f + 28f * written(time, 0.58f, 0.68f), 75f, pens.accent, pens.thick, 1f - part(time, 0.72f, 0.76f))
+        }
+        if (time < 0.44f || time >= 0.74f) {
+            val mark = Offset(104.5f, 75f)
+            scale(grown(time, 0.74f, 0.82f), mark) {
+                drawCircle(pens.accent, 5.4f, mark, alpha = card)
+                scale(0.72f, mark) { check(pens, mark, pens.paper, card) }
+            }
+        }
+    }
+
+    crossing {
+        ride(time, 0.20f, 0.46f, toPhone = false)?.let {
+            val center = Offset(it.at.x, it.at.y - 12f)
+            pill(pens, center, 30f, 14f, pens.paper, it.alpha)
+            pill(pens, center, 30f, 14f, pens.ink, it.alpha, filled = false)
+            box(pens, center.x - 10.5f, center.y - 3.2f, center.x - 4.1f, center.y + 3.2f, 2f, pens.accent, it.alpha, filled = true)
+            bar(center.x, center.x + 9f, center.y, pens.soft, pens.thin, it.alpha)
+        }
+        ride(time, 0.72f, 0.90f, toPhone = true)?.let { copied(pens, Offset(it.at.x, it.at.y - 11.5f), it.alpha) }
     }
 }
 

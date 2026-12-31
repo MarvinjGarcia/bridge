@@ -228,6 +228,20 @@ internal fun Home(
                 FeatureTile(Feature.CODES, stringResource(R.string.feature_codes), codes.first, codes.second) { go(Place.CODES) }
                 FeatureTile(Feature.MUSIC, stringResource(R.string.feature_music), music.first, music.second) { go(Place.MUSIC) }
             }
+            val chosen = state.relay.apps.size
+            val relay = when {
+                !state.relay.wanted || !state.relay.allowed -> switchState(state.relay.wanted, state.relay.allowed)
+                // Turned on and with nothing chosen it does nothing.
+                chosen == 0 -> stringResource(R.string.relay_choose_short) to scheme.error
+                else -> pluralStringResource(R.plurals.relay_chosen, chosen, chosen) to scheme.primary
+            }
+            WideFeatureTile(
+                Feature.NOTIFICATIONS,
+                stringResource(R.string.feature_notifications),
+                relay.first,
+                relay.second,
+                Modifier.arrive(6, entrance),
+            ) { go(Place.NOTIFICATIONS) }
         }
     }
 }
@@ -379,6 +393,49 @@ private fun RowScope.FeatureTile(
                 style = MaterialTheme.typography.labelMedium,
                 color = textColor,
             )
+        }
+    }
+}
+
+/**
+ * A feature that is alone in its row. Its picture and its words stand under the ones of the two
+ * cards above, so the three rows read as one grid.
+ */
+@Composable
+private fun WideFeatureTile(
+    feature: Feature,
+    title: String,
+    text: String,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = bridgeColors
+    val source = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().pressScale(source, 0.98f),
+        shape = MaterialTheme.shapes.large,
+        color = colors.card,
+        border = BorderStroke(1.dp, colors.cardLine),
+        interactionSource = source,
+    ) {
+        Row(
+            Modifier.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            // The room between two cards, and the edges they leave around their pictures.
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            Box(
+                Modifier.weight(1f).background(colors.picture, RoundedCornerShape(16.dp)).padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Emblem(feature, Modifier.height(66.dp))
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(text, Modifier.padding(top = 1.dp), style = MaterialTheme.typography.labelMedium, color = textColor)
+            }
         }
     }
 }

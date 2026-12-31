@@ -48,7 +48,7 @@ import com.marvinjgarcia.bridge.R
 
 /** What appears and disappears inside a screen opens and closes its own room. */
 @Composable
-private fun ColumnScope.Unfold(visible: Boolean, content: @Composable () -> Unit) {
+internal fun ColumnScope.Unfold(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible,
         enter = expandVertically(tween(Motion.CALM, easing = Motion.Emphasized)) + fadeIn(tween(Motion.CALM, delayMillis = 60)),
@@ -58,7 +58,7 @@ private fun ColumnScope.Unfold(visible: Boolean, content: @Composable () -> Unit
 
 /** A small remark under a card. */
 @Composable
-private fun Footnote(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier) {
+internal fun Footnote(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(painterResource(icon), null, Modifier.padding(top = 1.dp).size(18.dp), tint = color)

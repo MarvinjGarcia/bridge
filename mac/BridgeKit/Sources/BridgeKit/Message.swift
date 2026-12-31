@@ -39,6 +39,18 @@ public enum Message: Equatable, Sendable {
     /// The cover that a `music` names.
     case art(id: String, jpeg: Data)
     case press(MusicKey)
+    /// A notification of an app the user chose on the phone. The same name again replaces it.
+    case notification(PhoneNotification)
+    /// It is no longer on the phone.
+    case notificationGone(id: String)
+    /// The names of the ones that are still on the phone. Any other the Mac shows is old.
+    case notifications(ids: [String])
+    /// The icon that a `notification` names.
+    case icon(id: String, png: Data)
+    /// What the user answers from the Mac to a notification of the phone.
+    case reply(id: String, text: String)
+    /// The phone gave the answer to the app.
+    case replied(id: String)
     case error(code: String)
     /// A type this version does not know. It must be ignored.
     case unknown(type: String)
@@ -73,6 +85,11 @@ extension Message: Codable {
         var jpeg: String?
         var port: Int?
         var token: String?
+        var app: String?
+        var reply: Bool?
+        var icon: String?
+        var png: String?
+        var ids: [String]?
     }
 
     public init(from decoder: Decoder) throws {
@@ -137,6 +154,22 @@ extension Message: Codable {
             } else {
                 self = .unknown(type: wire.type)
             }
+        case "notification":
+            self = .notification(PhoneNotification(
+                id: try required(wire.id, "id"), app: wire.app ?? "", title: wire.title, text: wire.text,
+                canReply: wire.reply ?? false, iconName: wire.icon
+            ))
+        case "notification_gone": self = .notificationGone(id: try required(wire.id, "id"))
+        case "notifications": self = .notifications(ids: try required(wire.ids, "ids"))
+        case "icon":
+            // A picture that cannot be read is no reason to end the session.
+            if let id = wire.id, let png = wire.png.flatMap({ Data(base64Encoded: $0) }) {
+                self = .icon(id: id, png: png)
+            } else {
+                self = .unknown(type: wire.type)
+            }
+        case "reply": self = .reply(id: try required(wire.id, "id"), text: try required(wire.text, "text"))
+        case "replied": self = .replied(id: try required(wire.id, "id"))
         case "error": self = .error(code: try required(wire.code, "code"))
         default:
             self = if let key = MusicKey(rawValue: wire.type) { .press(key) } else { .unknown(type: wire.type) }
@@ -236,6 +269,31 @@ extension Message: Codable {
             wire.id = id
             wire.jpeg = jpeg.base64EncodedString()
         case .press(let key): wire.type = key.rawValue
+        case .notification(let notification):
+            wire.type = "notification"
+            wire.id = notification.id
+            wire.app = notification.app
+            wire.title = notification.title
+            wire.text = notification.text
+            wire.reply = notification.canReply ? true : nil
+            wire.icon = notification.iconName
+        case .notificationGone(let id):
+            wire.type = "notification_gone"
+            wire.id = id
+        case .notifications(let ids):
+            wire.type = "notifications"
+            wire.ids = ids
+        case .icon(let id, let png):
+            wire.type = "icon"
+            wire.id = id
+            wire.png = png.base64EncodedString()
+        case .reply(let id, let text):
+            wire.type = "reply"
+            wire.id = id
+            wire.text = text
+        case .replied(let id):
+            wire.type = "replied"
+            wire.id = id
         case .error(let code):
             wire.type = "error"
             wire.code = code

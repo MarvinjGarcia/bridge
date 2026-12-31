@@ -6,7 +6,8 @@ import Foundation
 //     swift run bridge-dev <folder> [port]
 //
 // It prints a line for every change and reads: pair, ring, stop, check, unpair, send <file>, cancel,
-// copy <text>, secret <text>, play, pause, next, previous, knock, quit. What arrives is saved in <folder>/downloads.
+// copy <text>, secret <text>, play, pause, next, previous, knock, reply <id> <text>, quit. What arrives is
+// saved in <folder>/downloads.
 
 let arguments = CommandLine.arguments.dropFirst()
 guard let folder = arguments.first, let port = UInt16(arguments.dropFirst().first ?? "0") else {
@@ -35,6 +36,16 @@ let server = BridgeServer(
         open: {
             print("open \($0.absoluteString)")
             return true
+        },
+        notify: {
+            let icon = $0.icon.map { " icon=\($0.count)" } ?? ""
+            print("notification \($0.id) app=\"\($0.app)\" reply=\($0.canReply)\(icon) \"\($0.title ?? "")\" — \"\($0.text ?? "")\"")
+        },
+        withdraw: {
+            switch $0 {
+            case .these(let ids): print("gone \(ids.joined(separator: " "))")
+            case .allBut(let ids): print("left \(ids.count) \(ids.joined(separator: " "))")
+            }
         }
     )
 )
@@ -90,6 +101,13 @@ while let command = readLine() {
             Task.detached { await server.share(image: image) }
         } else {
             print("no such image")
+        }
+    case let reply where reply.hasPrefix("reply "):
+        let words = reply.dropFirst(6).split(separator: " ", maxSplits: 1).map(String.init)
+        if words.count == 2 {
+            Task.detached { print("reply \(words[0]) \(await server.reply(to: words[0], with: words[1]) ? "given" : "failed")") }
+        } else {
+            print("reply needs a name and a text")
         }
     case let page where page.hasPrefix("open "):
         if let page = WebLink(String(page.dropFirst(5))) { await server.open(page) } else { print("not a web page") }

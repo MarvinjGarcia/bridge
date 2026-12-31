@@ -204,6 +204,28 @@ class RealMacTest {
     }
 
     @Test
+    fun `the Mac shows the notifications and answers them`() = withSession { _, session ->
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2)
+        session.send(Message.Icon("i1", java.util.Base64.getEncoder().encodeToString(png)))
+        session.send(Message.Notification("a1", "Mensajes", " Ana ", "Hola ñ", reply = true, icon = "i1"))
+        waitFor("notification a1 app=\"Mensajes\" reply=true icon=10 \"Ana\" — \"Hola ñ\"")
+        // One that says nothing is not shown.
+        session.send(Message.Notification("a2", "Mensajes", " ", ""))
+        session.send(Message.Notification("a3", "Correo", text = "b"))
+        waitFor("notification a3 app=\"Correo\" reply=false \"\" — \"b\"")
+
+        tell("reply a1 Voy para allá")
+        assertEquals(Message.Reply("a1", "Voy para allá"), session.receive())
+        session.send(Message.Replied("a1"))
+        waitFor("reply a1 given")
+
+        session.send(Message.NotificationGone("a1"))
+        waitFor("gone a1")
+        session.send(Message.Notifications(listOf("a3")))
+        waitFor("left 1 a3")
+    }
+
+    @Test
     fun `the Mac shows the cover of the music`() = withSession { _, session ->
         val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2)
         session.send(Message.Art("a1", java.util.Base64.getEncoder().encodeToString(jpeg)))

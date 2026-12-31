@@ -54,6 +54,8 @@ final class Mac: Sendable {
     let codes: AsyncStream<String>
     let announcements: AsyncStream<UUID?>
     let pages: AsyncStream<URL>
+    let notifications: AsyncStream<PhoneNotification>
+    let withdrawals: AsyncStream<Withdrawal>
 
     init(folder: URL? = nil, timing: BridgeServer.Timing = .init()) async throws {
         let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "bridge-\(UUID().uuidString)")
@@ -68,6 +70,10 @@ final class Mac: Sendable {
         self.announcements = announcements
         let (pages, publishPage) = AsyncStream.makeStream(of: URL.self)
         self.pages = pages
+        let (notifications, publishNotification) = AsyncStream.makeStream(of: PhoneNotification.self)
+        self.notifications = notifications
+        let (withdrawals, publishWithdrawal) = AsyncStream.makeStream(of: Withdrawal.self)
+        self.withdrawals = withdrawals
         server = BridgeServer(name: "Mac + ñandú & co", store: BridgeStore(folder: folder),
                               downloads: folder.appending(path: "downloads"), port: 0, timing: timing,
                               desk: Desk(
@@ -86,7 +92,9 @@ final class Mac: Sendable {
                                   open: {
                                       publishPage.yield($0)
                                       return $0.host() != "closed.example"
-                                  }
+                                  },
+                                  notify: { publishNotification.yield($0) },
+                                  withdraw: { publishWithdrawal.yield($0) }
                               ))
         watcher = Watcher()
         let (server, watcher) = (server, watcher)
